@@ -1,7 +1,4 @@
 ---
-import '@fontsource/nixie-one';
-import '@fontsource/outfit';
-import '@fontsource/atkinson-hyperlegible';
 import '../styles/global.css';
 import {
   INSIDE_AUTH_STORAGE_KEY,
@@ -19,53 +16,64 @@ const description = '输入密码进入里版。';
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex,nofollow" />
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#100f14" />
+    <meta name="theme-color" content="#000000" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <title>{title}</title>
   </head>
   <body>
     <main class="gate-shell">
-      <section class="gate-card" aria-labelledby="gate-title">
-        <p class="gate-eyebrow">Another Night</p>
-        <h1 id="gate-title">磷脂双分子层</h1>
-        <p class="gate-copy">保卫部审查中</p>
+      <section class="gate-window" aria-labelledby="gate-title">
+        <header class="gate-bar">
+          <span class="gate-mark" aria-hidden="true">◈</span>
+          <span>Phospholipid Bilayer</span>
+          <span class="gate-indicator" aria-hidden="true"></span>
+        </header>
 
-        <form id="gate-form" autocomplete="off" novalidate>
-          <label class="gate-label" for="inside-password">密码</label>
-          <div class="password-field">
-            <input
-              id="inside-password"
-              name="password"
-              type="password"
-              inputmode="text"
-              autocomplete="off"
-              autocapitalize="off"
-              spellcheck="false"
-              required
-            />
-            <button
-              id="toggle-inside-password"
-              class="password-toggle"
-              type="button"
-              aria-label="显示密码"
-              aria-pressed="false"
-            >
-              <svg class="eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"></path>
-                <circle cx="12" cy="12" r="3"></circle>
-              </svg>
-              <svg class="eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M3 3l18 18"></path>
-                <path d="M10.6 5.8A9.9 9.9 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17.7 17.7 0 0 1-2.4 3.2"></path>
-                <path d="M6.5 7.4A17.6 17.6 0 0 0 2.5 12S6 18.5 12 18.5a9.8 9.8 0 0 0 4.2-.9"></path>
-                <path d="M9.9 10.2a3 3 0 0 0 4.1 4.1"></path>
-              </svg>
-            </button>
-          </div>
-          <button type="submit">进入</button>
-        </form>
+        <div class="gate-screen">
+          <section class="gate-identity">
+            <h1 id="gate-title">磷脂双分子层</h1>
+            <div class="gate-graphic" aria-hidden="true">
+              <div class="gate-membrane">
+                <span></span>
+                <span></span>
+              </div>
+            </div>
+          </section>
 
-        <a class="gate-return" href="/">↑ 返回地表</a>
+          <form id="gate-form" autocomplete="off" novalidate>
+            <p class="gate-copy"><span aria-hidden="true">■</span> 保卫部审查中</p>
+            <label class="gate-label" for="inside-password">密码</label>
+            <div class="password-field">
+              <input
+                id="inside-password"
+                name="password"
+                type="password"
+                inputmode="text"
+                autocomplete="off"
+                autocapitalize="off"
+                spellcheck="false"
+                required
+              />
+              <button
+                id="toggle-inside-password"
+                class="password-toggle"
+                type="button"
+                aria-label="显示密码"
+                aria-pressed="false"
+              >
+                <span class="show-password" aria-hidden="true">显示</span>
+                <span class="hide-password" aria-hidden="true">隐藏</span>
+              </button>
+            </div>
+            <button class="gate-submit" type="submit">进入</button>
+          </form>
+        </div>
+
+        <footer class="gate-keys">
+          <span><kbd>Tab</kbd> 切换焦点</span>
+          <span><kbd>Enter</kbd> 提交</span>
+          <a class="gate-return" href="/" aria-keyshortcuts="Escape"><kbd>Esc</kbd> 返回地表</a>
+        </footer>
       </section>
     </main>
 
@@ -112,23 +120,20 @@ const description = '输入密码进入里版。';
       const input = document.getElementById('inside-password');
       const button = form.querySelector('button[type="submit"]');
       const passwordToggle = document.getElementById('toggle-inside-password');
-      const eyeOpen = passwordToggle.querySelector('.eye-open');
-      const eyeClosed = passwordToggle.querySelector('.eye-closed');
+      const returnLink = document.querySelector('.gate-return');
 
       passwordToggle.addEventListener('click', () => {
         const showPassword = input.type === 'password';
         input.type = showPassword ? 'text' : 'password';
         passwordToggle.setAttribute('aria-pressed', String(showPassword));
         passwordToggle.setAttribute('aria-label', showPassword ? '隐藏密码' : '显示密码');
-        passwordToggle.classList.toggle('is-visible', showPassword);
       });
 
-      const syncPasswordEye = () => {
-        const showPassword = input.type === 'text';
-        eyeOpen.style.display = showPassword ? 'none' : 'block';
-        eyeClosed.style.display = showPassword ? 'block' : 'none';
-      };
-      syncPasswordEye();
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !event.isComposing && !event.defaultPrevented) {
+          returnLink.click();
+        }
+      });
 
       if (isInsideDeviceAuthorized()) {
         window.location.replace(getSafeInsideNext(new URLSearchParams(window.location.search).get('next')));
@@ -163,144 +168,246 @@ const description = '输入密码进入里版。';
 
     <style>
       :global(html) {
-        background: #0d0c12;
-        color: #dfe2ec;
-        font-family: var(--font-body);
+        color-scheme: dark;
+        background: #000;
+        color: #dedede;
+        font-family: "Cascadia Mono", Consolas, "Microsoft YaHei UI", monospace;
       }
 
       :global(body) {
         min-height: 100vh;
         margin: 0;
-        background:
-          radial-gradient(ellipse 80% 48% at 50% -12%, rgb(74 86 132 / 0.3), transparent 62%),
-          linear-gradient(to bottom, #141626, #0d0c12 74%);
       }
 
       .gate-shell {
-        min-height: 100vh;
         display: grid;
         place-items: center;
-        padding: 2rem;
+        min-height: 100vh;
+        min-height: 100svh;
+        padding: clamp(0.85rem, 4vw, 3rem);
       }
 
-      .gate-card {
-        width: min(26rem, 100%);
-        padding: 2.4rem 2.1rem 2rem;
-        border: 1px solid rgb(92 98 128 / 0.32);
-        border-radius: 1rem;
-        background: rgb(20 21 31 / 0.66);
-        box-shadow: 0 1.6rem 4rem -1.4rem rgb(0 0 0 / 0.85);
-        backdrop-filter: blur(1rem);
-        text-align: center;
+      .gate-window {
+        --gate-blue: #00007c;
+        --gate-line: #63afb3;
+        --gate-cyan: #85d9dd;
+        --gate-yellow: #fff12a;
+        width: min(100%, 53rem);
+        min-width: 0;
+        padding: 0.3rem;
+        border: 1px solid var(--gate-line);
+        background: var(--gate-blue);
       }
 
-      .gate-eyebrow {
-        margin: 0 0 0.4rem;
-        font-family: var(--font-deco);
-        font-size: 0.72rem;
-        letter-spacing: 0.42em;
+      .gate-bar {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        min-height: 2.6rem;
+        padding: 0.35rem 0.75rem;
+        border-bottom: 1px solid var(--gate-line);
+        color: var(--gate-cyan);
+        font-size: 0.86rem;
+        font-weight: 700;
+        letter-spacing: 0.16em;
         text-transform: uppercase;
-        color: rgb(150 164 220 / 0.72);
+      }
+
+      .gate-mark {
+        font-size: 1.22rem;
+        line-height: 1;
+      }
+
+      .gate-indicator {
+        width: 0.52rem;
+        height: 0.52rem;
+        margin-inline-start: auto;
+        background: var(--gate-cyan);
+      }
+
+      .gate-screen {
+        display: grid;
+        grid-template-columns: minmax(0, 1.17fr) minmax(0, 1fr);
+        gap: 0.45rem;
+        margin-block: 0.32rem;
+        padding: 0.45rem;
+        background: #000;
+      }
+
+      .gate-identity,
+      form {
+        min-width: 0;
+        border: 3px double var(--gate-line);
+        background: var(--gate-blue);
+      }
+
+      .gate-identity {
+        display: grid;
+        grid-template-rows: auto 1fr;
+        min-height: 20rem;
+        overflow: hidden;
       }
 
       h1 {
         margin: 0;
-        font-family: var(--font-deco);
-        font-size: clamp(2rem, 7vw, 2.7rem);
-        font-weight: 400;
-        letter-spacing: 0.08em;
+        padding: 0.95rem 1rem 0;
+        font-size: clamp(1.6rem, 4.2vw, 2.65rem);
+        font-weight: 800;
+        line-height: 1.25;
+        letter-spacing: 0.035em;
       }
 
-      .gate-copy {
-        margin: 1rem 0 2rem;
-        font-size: 0.9rem;
-        line-height: 1.7;
-        color: rgb(168 173 190 / 0.76);
+      .gate-graphic {
+        display: grid;
+        place-items: center;
+        min-height: 11rem;
       }
+
+      .gate-membrane {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: 2rem 2rem;
+        width: min(82%, 18rem);
+        border-block: 1px solid var(--gate-line);
+        padding-block: 0.5rem;
+      }
+
+      .gate-membrane span {
+        background:
+          radial-gradient(circle at 12px 9px, var(--gate-cyan) 6px, transparent 6.5px) center top / 24px 32px repeat-x,
+          linear-gradient(90deg, transparent 36%, var(--gate-line) 36% 44%, transparent 44% 56%,
+            var(--gate-line) 56% 64%, transparent 64%) center 12px / 24px 18px repeat-x;
+      }
+
+      .gate-membrane span + span { transform: scaleY(-1); }
 
       form {
         display: grid;
-        gap: 0.8rem;
-        text-align: left;
+        align-content: center;
+        gap: 0.75rem;
+        padding: clamp(0.95rem, 3vw, 1.5rem);
+        background: #000;
+      }
+
+      .gate-copy {
+        margin: 0 0 0.65rem;
+        padding: 0.52rem 0.6rem;
+        color: #fff6f2;
+        background: #be1009;
+        font-weight: 700;
+        line-height: 1.5;
       }
 
       .gate-label {
-        font-size: 0.8rem;
-        color: rgb(190 195 210 / 0.72);
+        color: #dedede;
+        font-size: 0.88rem;
       }
 
       .password-field {
-        position: relative;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        min-width: 0;
+        border: 1px solid var(--gate-line);
+        background: var(--gate-blue);
+      }
+
+      input,
+      button {
+        min-height: 2.75rem;
+        border-radius: 0;
+        font: inherit;
       }
 
       input {
-        width: 100%;
-        height: 2.9rem;
-        padding: 0 3.1rem 0 0.9rem;
-        border: 1px solid rgb(102 108 138 / 0.45);
-        border-radius: 0.45rem;
-        color: #f2f3f8;
-        background: rgb(9 10 16 / 0.68);
-        outline: none;
+        min-width: 0;
+        padding: 0.5rem 0.65rem;
+        border: 0;
+        color: #f0f0f0;
+        background: transparent;
+        caret-color: var(--gate-yellow);
       }
 
-      input:focus {
-        border-color: rgb(132 150 255 / 0.8);
-        box-shadow: 0 0 0 3px rgb(120 140 255 / 0.14);
-      }
+      button { cursor: pointer; }
 
       .password-toggle {
-        position: absolute;
-        top: 50%;
-        right: 0.35rem;
-        width: 2.2rem;
-        height: 2.2rem;
-        display: grid;
-        place-items: center;
-        transform: translateY(-50%);
+        min-width: 3rem;
+        padding-inline: 0.55rem;
         border: 0;
-        border-radius: 0.35rem;
-        background: transparent;
-        color: rgb(168 173 190 / 0.72);
-        cursor: pointer;
+        border-inline-start: 1px solid var(--gate-line);
+        color: var(--gate-cyan);
+        background: var(--gate-blue);
+        font-size: 0.83rem;
       }
 
       .password-toggle:hover,
-      .password-toggle.is-visible {
-        color: rgb(190 196 220 / 0.9);
-        background: rgb(120 140 255 / 0.12);
+      .password-toggle[aria-pressed='true'] {
+        color: #000;
+        background: var(--gate-cyan);
       }
 
-      .password-toggle svg {
-        width: 1.15rem;
-        height: 1.15rem;
+      .password-toggle .hide-password,
+      .password-toggle[aria-pressed='true'] .show-password { display: none; }
+      .password-toggle[aria-pressed='true'] .hide-password { display: inline; }
+
+      .gate-submit {
+        border: 1px solid var(--gate-line);
+        background: var(--gate-line);
+        color: #000;
+        font-weight: 800;
       }
 
-      .password-toggle .eye-closed { display: none; }
-      .password-toggle.is-visible .eye-open { display: none; }
-      .password-toggle.is-visible .eye-closed { display: block; }
+      .gate-submit:hover { background: var(--gate-cyan); }
+      .gate-submit:active { background: var(--gate-yellow); }
+      .gate-submit:disabled { opacity: 0.72; cursor: wait; }
 
-      button {
-        height: 2.75rem;
-        border: 0;
-        border-radius: 0.45rem;
-        color: #0b0c12;
-        background: linear-gradient(120deg, #9aa7ff, #cdd4ff);
-        font-family: var(--font-ui);
-        font-weight: 600;
-        cursor: pointer;
+      :is(input, button, a):focus-visible {
+        outline: 2px solid var(--gate-yellow);
+        outline-offset: 2px;
       }
 
-      button:disabled {
-        opacity: 0.6;
-        cursor: wait;
+      .gate-window ::selection { color: #000; background: var(--gate-yellow); }
+
+      .gate-keys {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.6rem 1.15rem;
+        min-height: 2.8rem;
+        padding: 0.45rem 0.65rem;
+        border-top: 1px solid var(--gate-line);
+        color: #dedede;
+        background: var(--gate-blue);
+        font-size: 0.83rem;
+        line-height: 1.4;
+      }
+
+      .gate-keys > * {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.38rem;
+      }
+
+      kbd {
+        padding: 0.14rem 0.3rem;
+        color: #000;
+        background: var(--gate-cyan);
+        font: inherit;
+        font-weight: 700;
       }
 
       .gate-return {
-        display: inline-block;
-        margin-top: 1.6rem;
-        font-size: 0.82rem;
-        color: rgb(170 176 196 / 0.7);
+        margin-inline-start: auto;
+        color: var(--gate-cyan);
+      }
+
+      .gate-return kbd { background: var(--gate-yellow); }
+
+      @media (max-width: 41rem) {
+        .gate-screen { grid-template-columns: minmax(0, 1fr); }
+        .gate-identity { min-height: 0; }
+        .gate-graphic { min-height: 7.3rem; }
+        .gate-keys > span { display: none; }
+        .gate-return { margin-inline-start: 0; }
       }
     </style>
   </body>
