@@ -73,7 +73,9 @@
   };
 
   window.addEventListener('load', scheduleWidget, { once: true });
-  document.addEventListener('astro:before-swap', stopWidget);
+  document.addEventListener('astro:before-swap', ({ newDocument }) => {
+    if (!newDocument.querySelector('.l2d-widget')) stopWidget();
+  });
   document.addEventListener('astro:page-load', scheduleWidget);
   motionAllowed.addEventListener('change', () => {
     if (motionAllowed.matches) scheduleWidget();
@@ -82,7 +84,7 @@
   scheduleWidget();
 </script>
 
-<div class="l2d-widget" aria-hidden="true">
+<div class="l2d-widget" aria-hidden="true" transition:persist="live2d-widget">
   <canvas></canvas>
 </div>
 
