@@ -1,0 +1,52 @@
+---
+import type { MarkdownHeading } from 'astro';
+
+interface Props {
+  headings: MarkdownHeading[];
+  compact?: boolean;
+}
+
+const { headings, compact = false } = Astro.props;
+const Container = compact ? 'details' : 'nav';
+---
+<Container class:list={['toc card', compact ? 'toc-compact' : 'toc-wide']} aria-label="目录" data-pagefind-ignore>
+  {compact ? <summary>目录</summary> : <div class="toc-title">目录</div>}
+  <ul>
+    {headings.map((heading) => (
+      <li class:list={[{ nested: heading.depth === 3 }]}>
+        <a href={`#${heading.slug}`} data-toc-link={heading.slug}>{heading.text}</a>
+      </li>
+    ))}
+  </ul>
+</Container>
+
+<style>
+  .toc {
+    border-radius: 10px;
+    padding: 0.8rem 1rem;
+    font-size: 0.85rem;
+  }
+  .toc-wide {
+    display: none;
+    font-size: 0.78rem;
+    max-height: calc(100vh - 8rem);
+    overflow-y: auto;
+  }
+  .toc-compact { margin-bottom: 1.25rem; padding-block: 0; }
+  summary, .toc-title { font-family: var(--font-ui); color: rgb(var(--text-secondary)); }
+  summary { cursor: pointer; padding-block: 0.75rem; }
+  .toc-title { margin-bottom: 0.4rem; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  details ul { padding-bottom: 0.65rem; }
+  li.nested { padding-left: 0.9rem; }
+  a {
+    display: block;
+    color: rgb(var(--text-secondary));
+    border-left: 2px solid transparent;
+    padding: 0.1rem 0 0.1rem 0.5rem;
+    margin-left: -0.5rem;
+    overflow-wrap: anywhere;
+  }
+  details a { padding-block: 0.35rem; }
+  a[aria-current='location'] { color: rgb(var(--accent)); border-left-color: rgb(var(--accent)); }
+</style>

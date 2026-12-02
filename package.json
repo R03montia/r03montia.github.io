@@ -5,7 +5,7 @@
   "private": true,
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build && pagefind --site dist",
+    "build": "astro build && pagefind --site dist --glob \"blog/**/*.html\" && pagefind --site dist --glob \"inside/**/*.html\" --output-subdir inside-pagefind",
     "preview": "astro preview"
   },
   "dependencies": {

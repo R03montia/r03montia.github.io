@@ -10,14 +10,11 @@ const { post, night = false } = Astro.props;
 const { title, date, tags, description, pinned } = post.data;
 const fmt = new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' });
 const postUrl = night ? `/inside/blog/${post.id}/` : `/blog/${post.id}/`;
-const tagUrl = (t: string) => (night ? `/inside/tag/${t}/` : `/tag/${t}/`);
 ---
 <a class="post-card card" href={postUrl}>
-  <div class="pc-head">
-    <h3>{title}</h3>
-    <time datetime={date.toISOString()}>{fmt.format(date)}</time>
-  </div>
+  <h3>{title}</h3>
   <p class="pc-desc">{description}</p>
+  <time datetime={date.toISOString()}>{fmt.format(date)}</time>
   <div class="pc-meta">
     {pinned && <span class="pinned">置顶</span>}
     <span>约 {readingTime(post.body ?? '')} 分钟</span>
@@ -27,18 +24,26 @@ const tagUrl = (t: string) => (night ? `/inside/tag/${t}/` : `/tag/${t}/`);
 
 <style>
   .post-card {
-    display: block;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 1rem;
+    align-items: baseline;
     border-radius: 10px;
     padding: 1.1rem 1.3rem;
     color: inherit;
     transition: transform 0.15s ease;
   }
   .post-card:hover { text-decoration: none; transform: translateY(-2px); }
-  .pc-head { display: flex; justify-content: space-between; gap: 1rem; align-items: baseline; }
-  h3 { margin: 0; font-family: var(--font-ui); font-size: 1.05rem; }
-  time { color: rgb(var(--text-secondary)); font-size: 0.8rem; white-space: nowrap; }
-  .pc-desc { color: rgb(var(--text-secondary)); font-size: 0.9rem; margin: 0.4rem 0 0.6rem; }
-  .pc-meta { display: flex; flex-wrap: wrap; gap: 0.75rem; font-size: 0.78rem; color: rgb(var(--text-secondary)); }
+  h3 { grid-row: 1; margin: 0; font-family: var(--font-ui); font-size: 1.05rem; }
+  time { grid-column: 2; grid-row: 1; color: rgb(var(--text-secondary)); font-size: 0.8rem; white-space: nowrap; }
+  .pc-desc { grid-column: 1 / -1; grid-row: 2; color: rgb(var(--text-secondary)); font-size: 0.9rem; margin: 0.4rem 0 0.6rem; }
+  .pc-meta { grid-column: 1 / -1; grid-row: 3; display: flex; flex-wrap: wrap; gap: 0.75rem; font-size: 0.78rem; color: rgb(var(--text-secondary)); }
+  @media (max-width: 48rem) {
+    .post-card { grid-template-columns: auto minmax(0, 1fr); column-gap: 0.75rem; }
+    h3 { grid-column: 1 / -1; }
+    time { grid-column: 1; grid-row: 3; white-space: normal; }
+    .pc-meta { grid-column: 2; gap: 0.25rem 0.65rem; }
+  }
   .tag { color: rgb(var(--accent)); }
   .pinned {
     color: rgb(var(--accent));

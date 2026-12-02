@@ -3,11 +3,18 @@
 ---
 
 <script>
-  import { init, type L2D } from 'l2d';
+  import type { L2D } from 'l2d';
 
+  const motionAllowed = matchMedia('(width > 48rem) and (prefers-reduced-motion: no-preference)');
   let widget: L2D | null = null;
+  let load: AbortController | undefined;
+  let cancelIdle: (() => void) | undefined;
 
-  const destroyWidget = () => {
+  const stopWidget = () => {
+    cancelIdle?.();
+    cancelIdle = undefined;
+    load?.abort();
+    load = undefined;
     widget?.destroy();
     widget = null;
   };
@@ -17,32 +24,62 @@
     '/models/Hiyori/Hiyori.model3.json',
     'https://model.hacxy.cn/Hiyori/Hiyori.model3.json',
   ];
-  const initWidget = async () => {
-    const canvas = document.querySelector<HTMLCanvasElement>('.l2d-widget canvas');
-    if (!canvas || widget) return;
-
-    widget = init(canvas);
-    for (const path of MODEL_PATHS) {
-      try {
-        await widget.load({
-          path,
-          scale: 2.1,
-          position: [0.3, -1.1],
-          volume: 0,
-          logLevel: 'warn',
-        });
-        return;
-      } catch {
-        // 换下一个源继续试。
+  const initWidget = async (canvas: HTMLCanvasElement) => {
+    const controller = new AbortController();
+    load = controller;
+    try {
+      const { init } = await import('l2d');
+      if (controller.signal.aborted || !motionAllowed.matches || !canvas.isConnected) return;
+      const instance = init(canvas);
+      widget = instance;
+      for (const path of MODEL_PATHS) {
+        try {
+          await instance.load({
+            path,
+            scale: 2.1,
+            position: [0.3, -1.1],
+            volume: 0,
+            logLevel: 'warn',
+          });
+          return;
+        } catch {
+          if (controller.signal.aborted) return;
+        }
       }
+      stopWidget();
+    } catch {
+      if (!controller.signal.aborted) stopWidget();
+    } finally {
+      if (load === controller) load = undefined;
     }
-    destroyWidget();
   };
 
-  void initWidget();
+  const scheduleWidget = () => {
+    if (!motionAllowed.matches || document.readyState !== 'complete' || widget || load || cancelIdle) return;
+    const canvas = document.querySelector<HTMLCanvasElement>('.l2d-widget canvas');
+    if (!canvas) return;
 
-  document.addEventListener('astro:before-swap', destroyWidget);
-  document.addEventListener('astro:after-swap', () => void initWidget());
+    const start = () => {
+      cancelIdle = undefined;
+      if (motionAllowed.matches && canvas.isConnected) void initWidget(canvas);
+    };
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(start, { timeout: 1000 });
+      cancelIdle = () => window.cancelIdleCallback(id);
+    } else {
+      const id = setTimeout(start, 150);
+      cancelIdle = () => clearTimeout(id);
+    }
+  };
+
+  window.addEventListener('load', scheduleWidget, { once: true });
+  document.addEventListener('astro:before-swap', stopWidget);
+  document.addEventListener('astro:page-load', scheduleWidget);
+  motionAllowed.addEventListener('change', () => {
+    if (motionAllowed.matches) scheduleWidget();
+    else stopWidget();
+  });
+  scheduleWidget();
 </script>
 
 <div class="l2d-widget" aria-hidden="true">

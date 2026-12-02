@@ -1,8 +1,8 @@
-// 离线 PWA：静态资源缓存优先（_astro / images / models / pagefind / 图标），
+// 离线 PWA：静态资源缓存优先（_astro / images / models / 搜索索引 / 图标），
 // 页面导航网络优先、断网时回退缓存。发版后靠 CACHE_NAME  bump 整体换血。
-const CACHE_NAME = 'r03montia-v1';
+const CACHE_NAME = 'r03montia-v2';
 const CORE = ['/', '/manifest.webmanifest', '/icon-512.png', '/apple-touch-icon.png', '/favicon-32.png'];
-const STATIC_PREFIXES = ['/_astro/', '/images/', '/models/', '/pagefind/', '/tags.json'];
+const STATIC_PREFIXES = ['/_astro/', '/images/', '/models/', '/pagefind/', '/inside-pagefind/', '/tags.json'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

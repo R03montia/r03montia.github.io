@@ -1,6 +1,7 @@
 ---
 import { getCollection, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import PostToc from '../../components/PostToc.astro';
 import { getRelatedPosts, readingTime, sortPosts } from '../../utils/posts';
 
 export async function getStaticPaths() {
@@ -23,18 +24,9 @@ const fmt = new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: 'long', d
 ---
 <BaseLayout title={`${post.data.title} | R03montia`} description={post.data.description} ogImage={post.data.cover} ogType="article">
   <div class="progress-bar" aria-hidden="true"><span class="progress-fill"></span></div>
-  <div class="post-layout">
-    {toc.length > 1 && (
-      <aside class="toc card">
-        <div class="toc-title">目录</div>
-        <ul>
-          {toc.map((h) => (
-            <li class:list={[`d${h.depth}`]}><a href={`#${h.slug}`} data-toc-link={h.slug}>{h.text}</a></li>
-          ))}
-        </ul>
-      </aside>
-    )}
-    <article class="post-card card post">
+  <div class:list={['post-layout', { 'with-toc': toc.length > 1 }]}>
+    {toc.length > 1 && <PostToc headings={toc} />}
+    <article class="post-card card post" data-pagefind-body>
     <header>
       <h1>{post.data.title}</h1>
       <div class="meta">
@@ -49,11 +41,12 @@ const fmt = new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: 'long', d
         {post.data.tags.map((t) => <a href={`/tag/${t}/`}>#{t}</a>)}
       </div>
     </header>
+    {toc.length > 1 && <PostToc headings={toc} compact />}
     <div class="prose">
       <Content />
     </div>
     {(prev || next) && (
-      <nav class="post-nav" aria-label="文章导航">
+      <nav class="post-nav" aria-label="文章导航" data-pagefind-ignore>
         {prev ? (
           <a class="post-nav-link prev" href={`/blog/${prev.id}/`}>
             <span class="post-nav-dir">← 上一篇</span>
@@ -70,7 +63,7 @@ const fmt = new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: 'long', d
     )}
 
     {relatedPosts.length > 0 && (
-      <section class="related-posts" aria-labelledby="related-posts-title">
+      <section class="related-posts" aria-labelledby="related-posts-title" data-pagefind-ignore>
         <h2 id="related-posts-title">相关阅读</h2>
         <div class="related-grid">
           {relatedPosts.map((related) => (
@@ -87,47 +80,26 @@ const fmt = new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: 'long', d
 </BaseLayout>
 
 <script>
-  // 阅读进度 + TOC 滚动监听。Astro 切页时模块脚本会重跑,需要在 cleanup 时
-  // 移除监听,否则会叠加。
-  const fill = document.querySelector<HTMLElement>('.progress-fill');
-  const tocLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-toc-link]'));
-  const headingsEls = tocLinks
-    .map((a) => document.getElementById(a.dataset.tocLink || ''))
-    .filter((el): el is HTMLElement => !!el);
-
-  const onScroll = () => {
-    if (fill) {
-      const doc = document.documentElement;
-      const total = doc.scrollHeight - doc.clientHeight;
-      const pct = total > 0 ? Math.min(1, doc.scrollTop / total) : 0;
-      fill.style.transform = `scaleX(${pct})`;
-    }
-    if (headingsEls.length > 0) {
-      const fromTop = window.scrollY + 96; // 给 header 留一点提前量
-      let activeIdx = -1;
-      for (let i = 0; i < headingsEls.length; i++) {
-        if (headingsEls[i].offsetTop <= fromTop) activeIdx = i;
-        else break;
-      }
-      tocLinks.forEach((a, i) => a.classList.toggle('active', i === activeIdx));
-    }
-  };
-  window.addEventListener('scroll', onScroll, { passive: true });
-  onScroll();
-  document.addEventListener('astro:before-swap', () => {
-    window.removeEventListener('scroll', onScroll);
-  }, { once: true });
+  import '../../utils/post-reading';
 </script>
 
 <style>
-  .post-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 12rem;
-    gap: 1.25rem;
-    align-items: start;
-    /* 保持 main/文章框与首页对齐，只把目录延伸进右侧既有空白区。 */
-    width: calc(100% + 13.25rem);
-    margin-right: -13.25rem;
+  @media (min-width: 100rem) {
+    .post-layout.with-toc {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 12rem;
+      gap: 1.25rem;
+      align-items: start;
+      width: calc(100% + 13.25rem);
+    }
+    .post-layout > :global(.toc-wide) {
+      display: block;
+      grid-column: 2;
+      grid-row: 1;
+      position: sticky;
+      top: 6rem;
+    }
+    .post :global(.toc-compact) { display: none; }
   }
   .post {
     grid-column: 1;
@@ -138,41 +110,17 @@ const fmt = new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: 'long', d
   }
   h1 { font-family: var(--font-ui); line-height: 1.3; }
   .meta { display: flex; flex-wrap: wrap; gap: 1rem; font-size: 0.82rem; color: rgb(var(--text-secondary)); margin-bottom: 1.5rem; }
-  .toc {
-    grid-column: 2;
-    grid-row: 1;
-    position: sticky;
-    top: 6rem;
-    border-radius: 10px;
-    width: 12rem;
-    padding: 0.8rem 1rem;
-    font-size: 0.78rem;
-    max-height: calc(100vh - 8rem);
-    overflow-y: auto;
-  }
-  .toc-title { font-family: var(--font-ui); margin-bottom: 0.4rem; color: rgb(var(--text-secondary)); }
-  .toc ul { list-style: none; margin: 0; padding: 0; }
-  .toc li.d3 { padding-left: 0.9rem; }
-  .toc a { color: rgb(var(--text-secondary)); display: block; padding: 0.1rem 0; border-left: 2px solid transparent; padding-left: 0.5rem; margin-left: -0.5rem; }
-  .toc a.active { color: rgb(var(--accent)); border-left-color: rgb(var(--accent)); }
   .prose :global(h2) { font-family: var(--font-ui); border-bottom: 1px solid rgb(var(--line) / 0.4); padding-bottom: 0.3rem; scroll-margin-top: 2rem; }
   .prose :global(h3) { font-family: var(--font-ui); scroll-margin-top: 2rem; }
+  @media (max-width: 48rem) {
+    .prose :global(h2), .prose :global(h3) { scroll-margin-top: 4.25rem; }
+  }
   .prose :global(blockquote) { margin: 1rem 0; padding: 0.2rem 1rem; border-left: 0.3rem solid rgb(var(--accent) / 0.7); background: rgb(var(--content-bg) / 0.6); }
   .prose :global(code) { background: rgb(var(--text) / 0.08); padding: 0.1rem 0.35rem; border-radius: 4px; font-size: 0.88em; }
   .prose :global(pre) { background: rgb(var(--text) / 0.92); color: rgb(var(--content-bg)); padding: 1rem 1.2rem; border-radius: 8px; overflow-x: auto; }
   .prose :global(pre code) { background: none; color: inherit; padding: 0; }
   .prose :global(img) { display: block; margin-inline: auto; max-width: 100%; filter: grayscale(1); transition: filter 0.3s ease; }
   .prose :global(img:hover) { filter: grayscale(0); }
-  /* 右侧空白区要能完整放下目录时才显示 */
-  @media (max-width: 80rem) {
-    .post-layout {
-      display: block;
-      width: auto;
-      margin-right: 0;
-    }
-    .toc { display: none; }
-  }
-
   /* 阅读进度条:固定视口顶,移动端在 mobile-topbar 下 */
   .progress-bar {
     position: fixed;

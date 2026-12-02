@@ -97,8 +97,12 @@ const insideAuthVars = {
       <a class="night-brand" href="/inside/">石 / 火 / 梦 / 身</a>
       <div class="night-search">
         <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
-        <input id="site-search" type="search" placeholder="搜索里版内容…" aria-label="站内搜索" autocomplete="off" />
-        <div id="search-results" role="listbox" aria-label="搜索结果"></div>
+        <input id="site-search" type="search" placeholder="搜索里版内容…" aria-label="站内搜索" autocomplete="off" data-search-scope="inside"
+          role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-options" />
+        <div id="search-results">
+          <div id="search-options" role="listbox" aria-label="搜索结果"></div>
+          <div id="search-status" class="sr-empty" role="status"></div>
+        </div>
       </div>
       <button id="inside-revoke-access" class="night-revoke-link" type="button" title="交还访问权限">
         <span class="night-revoke-arrow" aria-hidden="true">↺</span>
@@ -143,83 +147,14 @@ const insideAuthVars = {
     </div>
     <div class="rain-overlay" aria-hidden="true" transition:persist></div>
     <script>
+      import '../utils/site-search';
+
       // 从表版切到里版时,视口位置可能保留在表版的滚动位置,导致 hero 没出现在首屏。
       // 进入 /inside/* 任何页面都强制回到顶部。
       if (window.scrollY > 0) window.scrollTo(0, 0);
       document.addEventListener('astro:after-swap', () => {
         if (window.scrollY > 0 && !location.hash) window.scrollTo(0, 0);
       });
-
-      // 站内搜索:与表版 BaseLayout 同一份 pagefind 客户端
-      type PagefindResult = { data: () => Promise<{ url: string; excerpt: string; meta: { title?: string } }> };
-      type Pagefind = { search: (q: string) => Promise<{ results: PagefindResult[] }> };
-// 标题命中高亮：转义后把查询词包上主题色 mark。
-const escHtml = (s: string): string =>
-  s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] ?? c));
-const highlightTitle = (title: string, q: string): string => {
-  let h = escHtml(title);
-  const words = Array.from(new Set(q.split(/\s+/).filter(Boolean))).sort((a, b) => b.length - a.length).slice(0, 5);
-  for (const w of words) {
-    const e = escHtml(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    try { h = h.replace(new RegExp(`(${e})`, 'gi'), '<mark>$1</mark>'); } catch { /* 非法正则时跳过 */ }
-  }
-  return h;
-};
-      let pagefindPromise: Promise<Pagefind> | null = null;
-      const loadPagefind = (): Promise<Pagefind> => {
-        if (!pagefindPromise) {
-          const dynamicImport = new Function('u', 'return import(u)') as (u: string) => Promise<unknown>;
-          pagefindPromise = dynamicImport('/pagefind/pagefind.js') as Promise<Pagefind>;
-        }
-        return pagefindPromise;
-      };
-      const initSearch = () => {
-        const input = document.getElementById('site-search') as HTMLInputElement | null;
-        const panel = document.getElementById('search-results') as HTMLElement | null;
-        if (!input || !panel) return;
-        if ((input as HTMLInputElement & { __bound?: boolean }).__bound) return;
-        (input as HTMLInputElement & { __bound?: boolean }).__bound = true;
-        let timer: ReturnType<typeof setTimeout> | undefined;
-        const close = () => { panel.classList.remove('open'); panel.innerHTML = ''; };
-        input.addEventListener('input', () => {
-          clearTimeout(timer);
-          const q = input.value.trim();
-          if (!q) { close(); return; }
-          timer = setTimeout(async () => {
-            try {
-              const pf = await loadPagefind();
-              const res = await pf.search(q);
-              // 里版只展示 /inside/ 命名空间下的结果
-              const items = (await Promise.all(res.results.map((r) => r.data())))
-                .filter((d) => d.url.startsWith('/inside/'))
-                .slice(0, 8);
-              if (items.length === 0) {
-                panel.innerHTML = '<div class="sr-empty">没有匹配的结果，换个关键词试试</div>';
-              } else {
-                panel.innerHTML = items
-                  .map((d) => `<a href="${d.url}"><div class="sr-title">${highlightTitle(d.meta?.title ?? d.url, q)}</div></a>`)
-                  .join('');
-              }
-              panel.classList.add('open');
-            } catch {
-              panel.innerHTML = '<div class="sr-empty">搜索索引未生成(需 npm run build)</div>';
-              panel.classList.add('open');
-            }
-          }, 200);
-        });
-        input.addEventListener('keydown', (e) => {
-          if (e.key === 'Escape') { input.value = ''; close(); input.blur(); }
-        });
-        document.addEventListener('click', (e) => {
-          if (!(e.target as Element | null)?.closest('.night-search')) close();
-        });
-        panel.addEventListener('click', (e) => {
-          const a = (e.target as Element | null)?.closest('a');
-          if (a) { input.value = ''; close(); }
-        });
-      };
-      initSearch();
-      document.addEventListener('astro:after-swap', initSearch);
     </script>
     <style is:global>
       /* ===== 里版布局:无侧栏,顶部极简横条 ===== */
@@ -341,10 +276,12 @@ const highlightTitle = (title: string, q: string): string => {
         transform: scaleY(0.6);
         transition: opacity 0.15s ease, transform 0.15s ease;
       }
+      .night-search #search-results a[aria-selected="true"],
       .night-search #search-results a:hover {
         background: rgb(var(--accent) / 0.12);
         text-decoration: none;
       }
+      .night-search #search-results a[aria-selected="true"]::before,
       .night-search #search-results a:hover::before { opacity: 1; transform: none; }
       .night-search .sr-title {
         font-family: var(--font-ui);
@@ -386,6 +323,7 @@ const highlightTitle = (title: string, q: string): string => {
         text-align: center;
         color: rgb(var(--text-secondary));
       }
+      .night-search .sr-empty:empty { padding: 0; }
 
       .night-exit-link:hover {
         background: rgb(var(--content-bg) / 0.6);

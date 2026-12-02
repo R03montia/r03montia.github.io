@@ -35,8 +35,12 @@ const isActive = (href: string) =>
   </nav>
   <div class="side-search">
     <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
-    <input id="site-search" type="search" placeholder="搜索文章、标签…" aria-label="站内搜索" autocomplete="off" />
-    <div id="search-results" role="listbox" aria-label="搜索结果"></div>
+    <input id="site-search" type="search" placeholder="搜索文章、标签…" aria-label="站内搜索" autocomplete="off"
+      role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-options" />
+    <div id="search-results">
+      <div id="search-options" role="listbox" aria-label="搜索结果"></div>
+      <div id="search-status" class="sr-empty" role="status"></div>
+    </div>
   </div>
   <div class="side-foot">
     <span class="socials"><a class="social" href="https://github.com/R03montia" target="_blank" rel="noopener noreferrer">GitHub</a><a class="social" href="/rss.xml">RSS</a></span>
@@ -212,7 +216,7 @@ const isActive = (href: string) =>
     overflow: hidden;
     transition: background 0.15s ease;
   }
-  #search-results a + a { margin-top: 2px; }
+  :global(#search-results a + a) { margin-top: 2px; }
   :global(#search-results a::before) {
     content: "";
     position: absolute;
@@ -226,8 +230,10 @@ const isActive = (href: string) =>
     transform: scaleY(0.6);
     transition: opacity 0.15s ease, transform 0.15s ease;
   }
-  #search-results a:hover { background: rgb(var(--accent) / 0.12); text-decoration: none; }
-  #search-results a:hover::before { opacity: 1; transform: none; }
+  :global(#search-results a[aria-selected="true"]),
+  :global(#search-results a:hover) { background: rgb(var(--accent) / 0.12); text-decoration: none; }
+  :global(#search-results a[aria-selected="true"]::before),
+  :global(#search-results a:hover::before) { opacity: 1; transform: none; }
   :global(#search-results .sr-title) {
     font-family: var(--font-ui);
     font-size: 0.88rem;
@@ -244,12 +250,12 @@ const isActive = (href: string) =>
     opacity: 0;
     transition: opacity 0.15s ease;
   }
-  #search-results a:hover .sr-title::after { opacity: 0.8; }
+  :global(#search-results a:hover .sr-title::after) { opacity: 0.8; }
   :global(#search-results .sr-tag) {
     background: rgb(var(--accent) / 0.14);
     border: 1px solid rgb(var(--accent) / 0.35);
   }
-  #search-results .sr-tag:hover { background: rgb(var(--accent) / 0.2); }
+  :global(#search-results .sr-tag:hover) { background: rgb(var(--accent) / 0.2); }
   :global(#search-results .sr-excerpt) {
     font-size: 0.74rem;
     color: rgb(var(--text-secondary));
@@ -273,8 +279,9 @@ const isActive = (href: string) =>
     text-align: center;
     color: rgb(var(--text-secondary));
   }
+  :global(#search-results .sr-empty:empty) { padding: 0; }
   @media (prefers-reduced-motion: reduce) {
     #search-results.open { animation: none; }
-    #search-results a, #search-results a::before { transition: none; }
+    :global(#search-results a), :global(#search-results a::before) { transition: none; }
   }
 </style>
