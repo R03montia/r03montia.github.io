@@ -3,7 +3,6 @@ import '@fontsource/nixie-one';
 import '@fontsource/outfit';
 import '@fontsource/atkinson-hyperlegible';
 import '../styles/global.css';
-import Skyline from '../components/Skyline.astro';
 import { ClientRouter } from 'astro:transitions';
 import { INSIDE_AUTH_STORAGE_KEY, INSIDE_AUTH_TOKEN } from '../utils/inside-auth';
 
@@ -31,7 +30,7 @@ const insideAuthVars = {
 };
 ---
 <!doctype html>
-<html lang="zh-CN" data-night data-theme="dark" data-rainy>
+<html lang="zh-CN" data-night data-theme="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -93,6 +92,7 @@ const insideAuthVars = {
     </style>
   </head>
   <body>
+    <div class="night-backdrop" aria-hidden="true" transition:persist="night-backdrop"></div>
     <header class="night-topbar">
       <a class="night-brand" href="/inside/">石 / 火 / 梦 / 身</a>
       <div class="night-search">
@@ -120,32 +120,26 @@ const insideAuthVars = {
       style={heroBgImage ? `--hero-bg-img: url(${heroBgImage}); --hero-hover-bg-img: url(${heroHoverBgImage})` : undefined}
     >
       {hero && (
-        <section
-          class="night-hero"
-        >
+        <div class="night-intro">
           <div class="night-hero-hover-bg" aria-hidden="true"></div>
-          <div class="night-hero-inner">
-            <h1 class="night-hero-title">下反熔毁集群</h1>
-            <p class="night-hero-sub">
-              <span class="default">虽然我认为自己已从梦中苏醒，<br/>但我仍处于噩梦的正中心。</span>
-              <span class="alt">我的灵魂是个哑巴<br/>从未和我的肉体说过话。</span>
-            </p>
-          </div>
-          <div class="night-hero-hint" aria-hidden="true">
-            <span class="hint-arrow">↓</span>
-          </div>
-        </section>
+          <section class="night-hero">
+            <div class="night-hero-inner">
+              <h1 class="night-hero-title">下反熔毁集群</h1>
+              <p class="night-hero-sub">
+                <span class="default">虽然我认为自己已从梦中苏醒，<br/>但我仍处于噩梦的正中心。</span>
+                <span class="alt">我的灵魂是个哑巴<br/>从未和我的肉体说过话。</span>
+              </p>
+            </div>
+            <div class="night-hero-hint" aria-hidden="true">
+              <span class="hint-arrow">↓</span>
+            </div>
+          </section>
+        </div>
       )}
-      {hero && <div class="night-transition" aria-hidden="true"></div>}
       <div class="night-body">
         {hero ? <slot name="below-hero" /> : <slot />}
       </div>
     </main>
-    <div class="silhouettes" aria-hidden="true" transition:persist>
-      <div class="sky-l2"><Skyline /></div>
-      <div class="sky-l1"><Skyline /></div>
-    </div>
-    <div class="rain-overlay" aria-hidden="true" transition:persist></div>
     <script>
       import '../utils/page-motion';
       import '../utils/site-search';
@@ -158,6 +152,23 @@ const insideAuthVars = {
       });
     </script>
     <style is:global>
+      .night-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+        background:
+          linear-gradient(90deg, transparent, rgb(var(--body-bg) / 0.50) 32% 68%, transparent),
+          rgb(51 35 46) url('/images/lampeter-footer.png') center bottom / cover no-repeat;
+      }
+      @media (orientation: portrait) {
+        .night-backdrop {
+          background-image: linear-gradient(rgb(var(--body-bg) / 0.46), rgb(var(--body-bg) / 0.46)),
+            url('/images/lampeter-footer.png');
+          background-position: center, 66% bottom;
+        }
+      }
+
       /* ===== 里版布局:无侧栏,顶部极简横条 ===== */
       .night-topbar {
         position: fixed;
@@ -401,64 +412,44 @@ const insideAuthVars = {
         justify-content: center;
         text-align: center;
         overflow: hidden;
-        background-color: transparent;
-        background-image:
-          radial-gradient(ellipse 80% 50% at 50% 30%, rgb(60 70 110 / 0.45), transparent 70%);
       }
-      /* hero 背景固定在视口,但只透过 hero 区域显示;这样下方正文仍是原来的夜色渐变 */
-      .night-hero::before {
-        content: '';
+      .night-intro {
+        --intro-tail: clamp(7rem, 18vh, 11rem);
+        position: relative;
+        isolation: isolate;
+        padding-bottom: var(--intro-tail);
+        background: radial-gradient(ellipse 80% 50% at 50% 30%, rgb(60 70 110 / 0.45), transparent 70%)
+          center top / 100% 100vh no-repeat;
+      }
+      /* Both photographs span the hero and its fade into the reading area. */
+      .night-intro::before,
+      .night-hero-hover-bg {
         position: absolute;
-        inset: -10%;
-        background-image: var(--hero-bg-img, none);
+        inset: 0;
         background-size: cover;
         background-position: center;
         background-attachment: fixed;
         z-index: 0;
         pointer-events: none;
       }
-      /* 轻微暗化蒙版,保证标题可读,但不再遮挡固定背景 */
-      .night-hero::after {
+      .night-intro::before {
+        content: '';
+        background-image: var(--hero-bg-img, none);
+      }
+      .night-intro::after {
         content: '';
         position: absolute;
         inset: 0;
-        /* 头图暗化 + 头图 → 原里版正文的过渡层:底部淡出到夜色底色,但正文背景仍保持原样 */
         background: linear-gradient(
           to bottom,
           rgb(var(--body-bg) / 0.55) 0%,
-          rgb(var(--body-bg) / 0.7) 55%,
-          rgb(var(--body-bg) / 0.75) 100%
-        );
-        z-index: 1;
-        pointer-events: none;
-      }
-      .night-transition {
-        position: relative;
-        height: clamp(7rem, 18vh, 11rem);
-        overflow: hidden;
-        pointer-events: none;
-      }
-      .night-transition::before {
-        content: '';
-        position: absolute;
-        inset: 0;
-        background-image: var(--hero-bg-img, none);
-        background-size: cover;
-        background-position: center;
-        background-attachment: fixed;
-        z-index: 0;
-      }
-      .night-transition::after {
-        content: '';
-        position: absolute;
-        inset: 0;
-        background: linear-gradient(
-          to bottom,
-          rgb(var(--body-bg) / 0.75) 0%,
-          rgb(var(--body-bg) / 0.88) 60%,
+          rgb(var(--body-bg) / 0.7) 55vh,
+          rgb(var(--body-bg) / 0.75) 100vh,
+          rgb(var(--body-bg) / 0.88) calc(100vh + var(--intro-tail) * 0.6),
           rgb(var(--body-bg)) 100%
         );
         z-index: 1;
+        pointer-events: none;
       }
       .night-hero-inner {
         position: relative;
@@ -466,19 +457,12 @@ const insideAuthVars = {
         padding: 0 1.5rem;
       }
       .night-hero-hover-bg {
-        position: absolute;
-        inset: -10%;
         background-image: var(--hero-hover-bg-img, var(--hero-bg-img, none));
-        background-size: cover;
-        background-position: center;
-        background-attachment: fixed;
-        z-index: 0;
         opacity: 0;
-        pointer-events: none;
         transition: opacity 0.6s ease;
         will-change: opacity;
       }
-      .night-hero:has(.night-hero-title:hover) .night-hero-hover-bg {
+      .night-intro:has(.night-hero-title:hover) .night-hero-hover-bg {
         opacity: 1;
       }
       .night-hero-title {

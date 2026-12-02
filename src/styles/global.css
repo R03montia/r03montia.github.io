@@ -119,16 +119,6 @@ a:hover {
   filter: invert(1);
 }
 
-/* 里版夜空渐变覆盖:从顶部深空到底部纯黑,剪影 invert 让其变亮(夜景),雨丝反白 */
-[data-night] body {
-  background:
-    radial-gradient(ellipse 80% 50% at 50% -10%, rgb(60 70 110 / 0.35), transparent 60%),
-    linear-gradient(to bottom, rgb(20 22 38), rgb(var(--body-bg)) 70%);
-  background-attachment: fixed;
-}
-[data-night] .silhouettes > div {
-  filter: invert(1) brightness(0.85);
-}
 /* Animate live content after the swap instead of snapshotting the page. */
 :root { view-transition-name: none; }
 
@@ -171,8 +161,7 @@ body.night-enter .night-veil {
   inset: calc(-1 * var(--rain-tile)) 0 0;
   background: url(/images/traumarain.svg) repeat 0 0 / var(--rain-tile);
 }
-[data-theme='dark'][data-rainy] .rain-overlay,
-[data-night][data-rainy] .rain-overlay {
+[data-theme='dark'][data-rainy] .rain-overlay {
   filter: invert(1);
 }
 @media (prefers-reduced-motion: no-preference) {
