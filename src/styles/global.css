@@ -89,9 +89,12 @@ a:hover {
   height: 100vh;
   pointer-events: none;
   z-index: 0;
+  overflow: clip;
 }
 .silhouettes > div {
-  position: fixed;
+  position: absolute;
+  transform: translateY(var(--night-pull-offset, 0px));
+  transition: transform 180ms ease-out;
   bottom: 0;
   left: 0;
   width: 100%;
@@ -126,54 +129,69 @@ a:hover {
 [data-night] .silhouettes > div {
   filter: invert(1) brightness(0.85);
 }
-[data-night] .rain-overlay { filter: invert(1); }
+/* Animate live content after the swap instead of snapshotting the page. */
+:root { view-transition-name: none; }
 
-/* 落场动画:整页从上方坠入夜色(只在进入里版那一瞬,进入后由 /inside/ 接管) */
-@keyframes night-fall {
-  from { transform: translateY(-3rem); opacity: 0; filter: blur(6px); }
-  to   { transform: translateY(0);     opacity: 1; filter: blur(0); }
-}
-body.night-enter {
-  animation: night-fall 0.5s ease-out;
-}
-@media (prefers-reduced-motion: reduce) {
-  body.night-enter { animation: none; }
-}
-
-/* 底部触发时的张力提示:整页轻微下拽 + 渐暗 */
-body.night-hint {
-  transition: transform 0.18s ease-out, filter 0.18s ease-out;
-}
-body.night-hint-1 { transform: translateY(0.4rem); filter: brightness(0.95); }
-body.night-hint-2 { transform: translateY(0.9rem); filter: brightness(0.85); }
-body.night-hint-3 { transform: translateY(1.6rem); filter: brightness(0.7); }
-
-
-/* ===== rainy 雨幕层 =====
-   原版 trauma 阵雨实现（#extra-div-4）：一张随机散布长短不一黑雨丝的 100px 无缝瓦片
-   traumarain.svg。background-size 平铺，纵向滚动恰为一个瓦片高度 → 像素级无缝下落；
-   radial mask 让雨向中心渐弱、只在四周；暗色模式整体反色为白雨丝。 */
-[data-rainy] .rain-overlay {
+/* Move the city and shade the viewport without displacing fixed controls. */
+.night-veil {
   position: fixed;
   inset: 0;
+  z-index: 70;
+  pointer-events: none;
+  background: rgb(10 13 24 / 0.82);
+  opacity: var(--night-pull-shade, 0);
+  transition: opacity 180ms ease-out;
+}
+body.night-hint-1 { --night-pull-offset: 0.4rem; --night-pull-shade: 0.06; }
+body.night-hint-2 { --night-pull-offset: 0.9rem; --night-pull-shade: 0.16; }
+body.night-hint-3 { --night-pull-offset: 1.6rem; --night-pull-shade: 0.30; }
+body.night-enter .night-veil {
+  animation: enter-night 320ms ease-in both;
+}
+@keyframes enter-night {
+  from { opacity: var(--night-pull-shade, 0); backdrop-filter: blur(0); }
+  to { opacity: 1; backdrop-filter: blur(6px); }
+}
+
+/* Slide one seamless tile while the mask stays anchored to the viewport. */
+[data-rainy] .rain-overlay {
+  --rain-tile: 15rem;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
   pointer-events: none;
   z-index: 1;
-  background-image: url(/images/traumarain.svg);
-  background-size: 15rem;
   mask: radial-gradient(transparent, black);
   -webkit-mask: radial-gradient(transparent, black);
   opacity: 0.4;
-  animation: rain-fall 0.2s linear infinite;
 }
-@keyframes rain-fall {
-  from { background-position: 0 0; }
-  to { background-position: 0 15rem; }
+[data-rainy] .rain-overlay::before {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--rain-tile)) 0 0;
+  background: url(/images/traumarain.svg) repeat 0 0 / var(--rain-tile);
 }
-[data-theme='dark'][data-rainy] .rain-overlay {
+[data-theme='dark'][data-rainy] .rain-overlay,
+[data-night][data-rainy] .rain-overlay {
   filter: invert(1);
 }
+@media (prefers-reduced-motion: no-preference) {
+  [data-rainy] .rain-overlay::before {
+    will-change: transform;
+    animation: rain-fall 0.2s linear infinite;
+  }
+}
+@keyframes rain-fall {
+  from { transform: translateY(0); }
+  to { transform: translateY(var(--rain-tile)); }
+}
 @media (prefers-reduced-motion: reduce) {
-  [data-rainy] .rain-overlay { animation: none; }
+  .silhouettes > div { transition: none; transform: none; }
+  body.night-enter .night-veil { animation: enter-night-reduced 140ms linear both; }
+}
+@keyframes enter-night-reduced {
+  from { opacity: var(--night-pull-shade, 0); }
+  to { opacity: 1; }
 }
 
 .skip-link {

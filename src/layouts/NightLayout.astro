@@ -50,7 +50,7 @@ const insideAuthVars = {
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>{title}</title>
-    <ClientRouter />
+    <ClientRouter fallback="swap" />
     <script is:inline define:vars={insideAuthVars}>
       (() => {
         const authorize = () => {
@@ -147,6 +147,7 @@ const insideAuthVars = {
     </div>
     <div class="rain-overlay" aria-hidden="true" transition:persist></div>
     <script>
+      import '../utils/page-motion';
       import '../utils/site-search';
 
       // 从表版切到里版时,视口位置可能保留在表版的滚动位置,导致 hero 没出现在首屏。
@@ -248,6 +249,9 @@ const insideAuthVars = {
       .night-search #search-results.open {
         display: block;
         animation: sr-pop 0.16s ease-out;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .night-search #search-results.open { animation: none; }
       }
       @keyframes sr-pop {
         from { opacity: 0; transform: translateY(-4px) scale(0.99); }

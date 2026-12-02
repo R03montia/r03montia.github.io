@@ -81,9 +81,14 @@ const bindSearch = () => {
   let options: HTMLAnchorElement[] = [];
   let selected = -1;
 
-  const render = (items: SearchItem[], query: string, message = '') => {
+  const clearSelection = () => {
+    options[selected]?.setAttribute('aria-selected', 'false');
     selected = -1;
     input.removeAttribute('aria-activedescendant');
+  };
+
+  const render = (items: SearchItem[], query: string, message = '') => {
+    clearSelection();
     options = items.map((item, index) => {
       const option = document.createElement('a');
       option.id = 'search-option-' + index;
@@ -99,6 +104,8 @@ const bindSearch = () => {
       return option;
     });
     list.replaceChildren(...options);
+    list.inert = false;
+    list.removeAttribute('aria-busy');
     input.setAttribute('aria-expanded', String(options.length > 0));
     panel.classList.toggle('open', options.length > 0 || Boolean(message));
     status.textContent = message;
@@ -110,13 +117,22 @@ const bindSearch = () => {
     render([], '');
   };
 
+  const beginUpdate = () => {
+    clearTimeout(timer);
+    clearSelection();
+    list.inert = true;
+    list.setAttribute('aria-busy', 'true');
+    return ++revision;
+  };
+
   const queue = () => {
-    close();
     const rawQuery = input.value.trim();
-    if (!rawQuery) return;
     const query = inside ? rawQuery : rawQuery.replace(/^#/, '').trim();
-    if (!query) return;
-    const current = revision;
+    if (!query) {
+      close();
+      return;
+    }
+    const current = beginUpdate();
 
     timer = setTimeout(async () => {
       const tags = inside ? [] : await loadTags();
@@ -148,7 +164,7 @@ const bindSearch = () => {
   input.addEventListener('input', (event) => {
     if (!(event as InputEvent).isComposing) queue();
   }, { signal });
-  input.addEventListener('compositionstart', close, { signal });
+  input.addEventListener('compositionstart', beginUpdate, { signal });
   input.addEventListener('compositionend', queue, { signal });
   input.addEventListener('focus', () => {
     if (input.value && !panel.classList.contains('open')) queue();
@@ -163,7 +179,7 @@ const bindSearch = () => {
     } else if (event.key === 'Enter' && selected >= 0) {
       event.preventDefault();
       options[selected].click();
-    } else if (options.length && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+    } else if (!list.inert && options.length && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
       event.preventDefault();
       options[selected]?.setAttribute('aria-selected', 'false');
       const direction = event.key === 'ArrowDown' ? 1 : -1;
