@@ -2,6 +2,7 @@
 import '../styles/global.css';
 
 const title = '立入禁止';
+const eyeOutline = 'M4 26H14V18H27V12H73V18H86V26H96V34H86V42H73V48H27V42H14V34H4Z';
 
 const rand = (min: number, max: number) => Math.random() * (max - min) + min;
 
@@ -59,7 +60,7 @@ const watchers = watcherBlueprints.map((watcher) => ({
           <span style="--wx:20vw; --wy:78vh; --wd:19s;">&#x540E;&#x9762;</span>
         </div>
       <div class="denied-watchers" aria-hidden="true">
-        {watchers.map((watcher) => (
+        {watchers.map((watcher, index) => (
           <div
             class={`watcher ${watcher.type}`}
             style={`--x:${watcher.x.toFixed(2)}vw; --y:${watcher.y.toFixed(2)}vh; --size:${watcher.size.toFixed(2)}px; --rotate:${watcher.rotation.toFixed(2)}deg; --delay:${watcher.delay.toFixed(2)}s;`}
@@ -68,42 +69,46 @@ const watchers = watcherBlueprints.map((watcher) => ({
           >
             {watcher.type === 'eye' ? (
               <svg viewBox="0 0 100 60" role="presentation" focusable="false">
-                <path
-                  class="eye-sclera"
-                  d="M4 30C18 8 82 8 96 30C82 52 18 52 4 30Z"
-                />
-                <g class="look">
-                  <circle class="eye-iris" cx="50" cy="30" r="15" />
-                  <circle class="eye-pupil" cx="50" cy="30" r="7" />
+                <defs>
+                  <clipPath id={'watcher-eye-' + index}><path d={eyeOutline} /></clipPath>
+                </defs>
+                <path class="eye-sclera" d={eyeOutline} />
+                <g clip-path={'url(#watcher-eye-' + index + ')'}>
+                  <g class="look">
+                    <path class="eye-iris" d="M44 16H56L64 24V36L56 44H44L36 36V24Z" />
+                    <rect class="eye-pupil" x="45" y="25" width="10" height="10" />
+                  </g>
                 </g>
-                <path class="eye-lid" d="M4 30C18 8 82 8 96 30C82 52 18 52 4 30Z" />
+                <path class="eye-lid" d={eyeOutline} />
               </svg>
             ) : (
               <svg viewBox="0 0 120 80" role="presentation" focusable="false">
                 <path class="camera-brace" d="M44 10H76" />
                 <path class="camera-mount" d="M60 10V24" />
-                <rect class="camera-shell" x="22" y="24" width="76" height="48" rx="10" />
+                <rect class="camera-shell" x="22" y="24" width="76" height="48" />
                 <path class="camera-line" d="M32 66H42M78 66H88" />
-                <rect class="camera-rec" x="88" y="30" width="6" height="6" rx="3" />
+                <rect class="camera-rec" x="86" y="31" width="6" height="6" />
                 <g class="look">
-                  <circle class="camera-ring" cx="60" cy="48" r="20" />
-                  <circle class="camera-lens" cx="60" cy="48" r="12" />
-                  <circle class="camera-pupil" cx="60" cy="48" r="5" />
+                  <path class="camera-ring" d="M52 31H68L77 40V56L68 65H52L43 56V40Z" />
+                  <rect class="camera-lens" x="50" y="38" width="20" height="20" />
+                  <rect class="camera-pupil" x="56" y="44" width="8" height="8" />
                 </g>
               </svg>
             )}
           </div>
         ))}
       </div>
-      <section class="denied-card">
+      <section class="denied-card" aria-labelledby="denied-title">
         <p class="denied-warning">该页面属于</p>
-        <h1 class="denied-forbidden glitch-hover" data-text="立入禁止">立入禁止</h1>
-        <p class="denied-copy">无意中来到这里的访客啊，请你快快回去</p>
-        <p class="denied-copy">反熔毁集群在恒久的监视着这个页面</p>
-        <p class="denied-verse glitch-hover" data-text="其一为四，苦难盘桓">其一为四，苦难盘桓</p>
-        <p class="denied-stare" data-stare>&#x5DF2;&#x88AB;&#x6CE8;&#x89C6; 0 &#x79D2;</p>
-        <p class="denied-subject glitch-hover" data-text="SUBJECT // TRACE" data-subject>SUBJECT // <span data-ip>TRACING</span></p>
-        <p class="denied-detected" data-detected hidden>SIGNAL LOCKED &mdash; DETECTED</p>
+        <div class="denied-content">
+          <h1 id="denied-title" class="denied-forbidden glitch-hover" data-text="立入禁止">立入禁止</h1>
+          <p class="denied-copy">无意中来到这里的访客啊，请你快快回去</p>
+          <p class="denied-copy">反熔毁集群在恒久的监视着这个页面</p>
+          <p class="denied-verse glitch-hover" data-text="其一为四，苦难盘桓">其一为四，苦难盘桓</p>
+          <p class="denied-stare" data-stare>&#x5DF2;&#x88AB;&#x6CE8;&#x89C6; 0 &#x79D2;</p>
+          <p class="denied-subject glitch-hover" data-text="SUBJECT // TRACE" data-subject>SUBJECT // <span data-ip>TRACING</span></p>
+          <p class="denied-detected" data-detected hidden>SIGNAL LOCKED &mdash; DETECTED</p>
+        </div>
         <div class="denied-actions">
           <a class="surface-link" href="/">↑ 返回地表</a>
           <a class="retry-link glitch-hover" data-text="重试入口" href="/inside-gate/">重试入口</a>
@@ -113,7 +118,8 @@ const watchers = watcherBlueprints.map((watcher) => ({
 
     <style>
       :global(html) {
-        background: #0d0c12;
+        --denied-blue: #00007c;
+        background: var(--denied-blue);
         color: #d8dae2;
         font-family: var(--font-body);
       }
@@ -121,7 +127,7 @@ const watchers = watcherBlueprints.map((watcher) => ({
       :global(body) {
         min-height: 100vh;
         margin: 0;
-        background: linear-gradient(to bottom, #131521, #0c0b11 72%);
+        background: var(--denied-blue);
         position: relative;
         overflow: hidden;
       }
@@ -228,6 +234,11 @@ const watchers = watcherBlueprints.map((watcher) => ({
       }
 
       .watcher {
+        --watcher-panel: #e8dc00;
+        --watcher-line: #ffff35;
+        --watcher-highlight: #fff97b;
+        --watcher-detail: #403500;
+        --watcher-pupil: #151000;
         --look-x: 0px;
         --look-y: 0px;
         position: absolute;
@@ -236,7 +247,6 @@ const watchers = watcherBlueprints.map((watcher) => ({
         width: min(var(--size), 18vw);
         transform: translate(-50%, -50%) rotate(var(--rotate)) scale(var(--approach, 1));
         opacity: 0.9;
-        filter: drop-shadow(0 0 6px rgb(255 40 40 / 0.25));
       }
 
       .watcher svg {
@@ -253,22 +263,24 @@ const watchers = watcherBlueprints.map((watcher) => ({
       }
 
       .eye-sclera {
-        fill: #2a070b;
-        stroke: #ff3b3b;
-        stroke-width: 4;
-        stroke-linejoin: round;
+        fill: var(--watcher-panel);
+        stroke: var(--watcher-line);
+        stroke-width: 3;
       }
 
-      .eye-iris {
-        fill: #ff3b3b;
+      .eye-iris,
+      .camera-lens {
+        fill: var(--watcher-highlight);
+        stroke: var(--watcher-detail);
+        stroke-width: 1.5;
       }
 
-      .eye-pupil {
-        fill: #12060a;
-      }
+      .eye-pupil,
+      .camera-pupil { fill: var(--watcher-pupil); }
 
       .eye-lid {
-        fill: #0d0c12;
+        fill: var(--denied-blue);
+        transform: scaleY(0);
         transform-box: fill-box;
         transform-origin: top;
         animation: watcher-blink 6s ease-in-out infinite;
@@ -276,10 +288,9 @@ const watchers = watcherBlueprints.map((watcher) => ({
       }
 
       .camera-shell,
-      .camera-housing,
       .camera-mount {
-        fill: #25070a;
-        stroke: #ff3b3b;
+        fill: var(--watcher-panel);
+        stroke: var(--watcher-line);
         stroke-width: 3;
         stroke-linejoin: miter;
       }
@@ -287,27 +298,21 @@ const watchers = watcherBlueprints.map((watcher) => ({
       .camera-brace,
       .camera-ring {
         fill: none;
-        stroke: #ff3b3b;
+        stroke: var(--watcher-line);
         stroke-width: 3;
         stroke-linecap: butt;
       }
 
+      .camera-ring { stroke: var(--watcher-detail); }
+
       .camera-line {
-        stroke: rgb(255 59 59 / 0.5);
+        stroke: var(--watcher-detail);
         stroke-width: 2;
         stroke-linecap: butt;
       }
 
-      .camera-lens {
-        fill: #ff3b3b;
-      }
-
-      .camera-pupil {
-        fill: #12060a;
-      }
-
       .camera-rec {
-        fill: #ff3b3b;
+        fill: #e83125;
         animation: watcher-rec 1.6s steps(1, end) infinite;
         animation-delay: var(--delay);
       }
@@ -328,27 +333,40 @@ const watchers = watcherBlueprints.map((watcher) => ({
       }
 
       .denied-card {
+        --denied-panel-line: #d4bf38;
+        --denied-panel-accent: #fff12a;
         width: min(28rem, 100%);
-        padding: 3rem 2.5rem;
-        border: 1px solid rgb(140 40 40 / 0.32);
-        border-radius: 1rem;
-        background: rgb(14 12 16 / 0.78);
+        border: 3px double var(--denied-panel-line);
+        background: #08080b;
         text-align: center;
-        backdrop-filter: blur(1.2rem);
-        -webkit-backdrop-filter: blur(1.2rem);
-        box-shadow: 0 1.2rem 3rem -1rem rgb(0 0 0 / 0.7);
+        box-shadow: 0.35rem 0.35rem #000;
       }
 
       .denied-warning {
-        margin: 0 0 0.8rem;
-        font-size: 0.95rem;
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        margin: 0;
+        padding: 0.5rem 0.75rem;
+        border-bottom: 1px solid var(--denied-panel-line);
+        background: var(--denied-blue);
+        font-size: 0.83rem;
         letter-spacing: 0.1em;
-        color: rgb(180 185 195 / 0.72);
+        color: var(--denied-panel-accent);
       }
+
+      .denied-warning::before {
+        content: "";
+        width: 0.44rem;
+        height: 0.44rem;
+        background: currentColor;
+      }
+
+      .denied-content { padding: clamp(1.1rem, 4vw, 2rem) clamp(0.75rem, 4vw, 2rem); }
 
       h1 {
         margin: 0 0 1.2rem;
-        font-size: clamp(3rem, 10vw, 4.5rem);
+        font-size: clamp(2.3rem, 10vw, 4.5rem);
         white-space: nowrap;
         font-weight: 900;
         letter-spacing: 0.06em;
@@ -599,26 +617,33 @@ const watchers = watcherBlueprints.map((watcher) => ({
       }
 
       .denied-actions {
-        display: flex;
-        justify-content: center;
-        gap: 1rem;
-        flex-wrap: wrap;
-        margin-top: 2.2rem;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.5rem;
+        padding: 0.45rem;
+        border-top: 1px solid var(--denied-panel-line);
+        background: var(--denied-blue);
       }
 
-      a {
-        padding: 0.5rem 1rem;
-        border-radius: 999px;
+      .denied-actions a {
+        border: 1px solid var(--denied-panel-line);
         font-size: 0.82rem;
+        line-height: 2.2rem;
+        white-space: nowrap;
       }
 
       .surface-link {
-        border: 1px solid rgb(140 40 40 / 0.36);
-        color: rgb(210 214 228 / 0.82);
+        color: #dedee4;
       }
 
       .retry-link {
-        color: rgb(220 80 80 / 0.84);
+        background: var(--denied-panel-accent);
+        color: #221500;
+      }
+
+      .denied-actions a:focus-visible {
+        outline: 2px solid var(--denied-panel-accent);
+        outline-offset: 2px;
       }
 
       @media (max-width: 768px) {
