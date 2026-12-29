@@ -93,6 +93,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
   :global(body.idle-active) {
     --idle-bg-height: 74dvh;
+    /* 人物、时钟与水面共同上移，保持对应关系。 */
+    --idle-scene-lift: 3dvh;
   }
 
   /* 原图边缘虽接近纯黑，但有微小像素色差：只柔化边缘，人物和倒影不动。 */
@@ -102,11 +104,11 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     z-index: 0;
     pointer-events: none;
     left: 50%;
-    bottom: 0;
+    bottom: var(--idle-scene-lift);
     transform: translateX(-50%);
     height: var(--idle-bg-height);
-    aspect-ratio: 1588 / 991;
-    background: url('/images/idle-hongxue.png') center / contain no-repeat;
+    aspect-ratio: 1588 / 990;
+    background: url('/images/idle-hongxue-completed.png') center / contain no-repeat;
     mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent),
       linear-gradient(to bottom, transparent, #000 6%, #000 94%, transparent);
     mask-composite: intersect;
@@ -129,11 +131,11 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   /* 不再整屏一刀切：人物、时钟和水面倒影各自有柔和的安静区域。 */
   :global(html[data-rainy] body.idle-active .rain-overlay) {
     --rain-clock-x: 50%;
-    --rain-clock-y: calc(9rem + min(7.5vw, 5.25rem));
+    --rain-clock-y: calc(9rem + min(7.5vw, 5.25rem) - var(--idle-scene-lift));
     --rain-clock-rx: min(47vw, 25rem);
     --rain-clock-ry: clamp(7rem, 18dvh, 12rem);
     --rain-art-x: 50%;
-    --rain-art-y: calc(100dvh - var(--idle-bg-height) * 0.36);
+    --rain-art-y: calc(100dvh - var(--idle-bg-height) * 0.36 - var(--idle-scene-lift));
     --rain-art-rx: calc(var(--idle-bg-height) * 0.25);
     --rain-art-ry: calc(var(--idle-bg-height) * 0.48);
     --rain-clock-hole: radial-gradient(ellipse var(--rain-clock-rx) var(--rain-clock-ry) at var(--rain-clock-x) var(--rain-clock-y),
@@ -322,6 +324,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   }
 
   .idle-card {
+    position: relative;
+    top: calc(-1 * var(--idle-scene-lift));
     width: min(52rem, 100%);
     padding: clamp(2rem, 6vw, 4rem) clamp(1.5rem, 6vw, 4rem);
     /* 黑色壁纸上直接浮现文字；两种主题下均保证时钟信息清晰。 */
@@ -449,24 +453,24 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   @media (min-width: 64rem) {
     :global(body.idle-active) {
       --idle-bg-height: 100dvh;
-      /* 原图足底水面约在图高的 68.2%；后续更换图片时与该值同步。 */
-      --idle-waterline: 68.2dvh;
+      /* 完整倒影图的足底水面约在图高的 68.0%；后续更换图片时与该值同步。 */
+      --idle-waterline: calc(68dvh - var(--idle-scene-lift));
     }
 
     :global(body.idle-active)::before {
       left: 72%;
-      top: 50%;
+      top: calc(50% - var(--idle-scene-lift));
       bottom: auto;
       transform: translate(-50%, -50%);
     }
 
     :global(html[data-rainy] body.idle-active .rain-overlay) {
       --rain-clock-x: calc(clamp(1.5rem, 4vw, 5rem) + min(23vw, 26rem));
-      --rain-clock-y: calc(50dvh + 1rem);
+      --rain-clock-y: calc(50dvh + 1rem - var(--idle-scene-lift));
       --rain-clock-rx: min(25vw, 27rem);
       --rain-clock-ry: clamp(8rem, 23dvh, 17rem);
       --rain-art-x: 72%;
-      --rain-art-y: 64dvh;
+      --rain-art-y: calc(64dvh - var(--idle-scene-lift));
       --rain-reflection-hole: radial-gradient(ellipse var(--rain-clock-rx) 19dvh at var(--rain-clock-x) calc(2 * var(--idle-waterline) - var(--rain-clock-y)),
         rgb(0 0 0 / 0.18) 0%, rgb(0 0 0 / 0.35) 42%, #000 100%);
       mask-image: var(--rain-clock-hole), var(--rain-art-hole), var(--rain-reflection-hole), var(--rain-quote-hole);
@@ -526,7 +530,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     }
 
     :global(html[data-rainy] body.idle-active .rain-overlay) {
-      --rain-clock-y: calc(7rem + min(7.5vw, 5.25rem));
+      --rain-clock-y: calc(7rem + min(7.5vw, 5.25rem) - var(--idle-scene-lift));
       --rain-clock-ry: 7rem;
     }
 
