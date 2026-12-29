@@ -52,6 +52,34 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       </div>
     </article>
 
+    <!-- 仅作为装饰：真实信息仍由上面的时钟提供，不重复播报或响应点击。 -->
+    <div class="idle-reflection" aria-hidden="true" inert>
+      <div class="idle-reflection-scene">
+        <div class="idle-card idle-reflection-text">
+          <div class="clock">
+            <span id="idle-reflected-time">--:--</span>
+            <span id="idle-reflected-seconds" class="seconds">--</span>
+          </div>
+          <div class="idle-meta">
+            <span id="idle-reflected-date"></span>
+            <span class="meta-divider" aria-hidden="true"></span>
+            <span id="idle-reflected-weather" class="weather"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <svg class="idle-reflection-defs" width="0" height="0" aria-hidden="true" focusable="false">
+      <defs>
+        <filter id="idle-water-refraction" x="-15%" y="-18%" width="130%" height="136%" color-interpolation-filters="sRGB">
+          <feTurbulence type="fractalNoise" baseFrequency="0.012 0.16" numOctaves="2" seed="23" result="rippleNoise" />
+          <feColorMatrix in="rippleNoise" type="matrix" values="1 0 0 0 0  0 0.2 0 0 0.4  0 0 1 0 0  0 0 0 1 0" result="rippleMap" />
+          <feOffset in="rippleMap" dy="-6" result="movingRipple">
+            <animate id="idle-ripple-motion" attributeName="dy" values="-6;8;-6" dur="7s" repeatCount="indefinite" begin="indefinite" />
+          </feOffset>
+          <feDisplacementMap in="SourceGraphic" in2="movingRipple" scale="30" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+      </defs>
+    </svg>
     <p class="idle-quote" id="idle-quote"></p>
   </section>
 </BaseLayout>
@@ -98,10 +126,25 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     filter: invert(1);
   }
 
-  /* 挂机页不需要为长文阅读留出中心区域：整屏雨丝使用同等透明度。 */
+  /* 不再整屏一刀切：人物、时钟和水面倒影各自有柔和的安静区域。 */
   :global(html[data-rainy] body.idle-active .rain-overlay) {
-    -webkit-mask: none;
-    mask: none;
+    --rain-clock-x: 50%;
+    --rain-clock-y: calc(9rem + min(7.5vw, 5.25rem));
+    --rain-clock-rx: min(47vw, 25rem);
+    --rain-clock-ry: clamp(7rem, 18dvh, 12rem);
+    --rain-art-x: 50%;
+    --rain-art-y: calc(100dvh - var(--idle-bg-height) * 0.36);
+    --rain-art-rx: calc(var(--idle-bg-height) * 0.25);
+    --rain-art-ry: calc(var(--idle-bg-height) * 0.48);
+    --rain-clock-hole: radial-gradient(ellipse var(--rain-clock-rx) var(--rain-clock-ry) at var(--rain-clock-x) var(--rain-clock-y),
+      rgb(0 0 0 / 0.14) 0%, rgb(0 0 0 / 0.23) 42%, rgb(0 0 0 / 0.7) 78%, #000 100%);
+    --rain-art-hole: radial-gradient(ellipse var(--rain-art-rx) var(--rain-art-ry) at var(--rain-art-x) var(--rain-art-y),
+      rgb(0 0 0 / 0.12) 0%, rgb(0 0 0 / 0.22) 43%, rgb(0 0 0 / 0.7) 78%, #000 100%);
+    --rain-quote-hole: radial-gradient(ellipse min(28rem, 48vw) 3rem at 50% 97%,
+      rgb(0 0 0 / 0.35) 0%, #000 100%);
+    opacity: 0.34;
+    mask-image: var(--rain-clock-hole), var(--rain-art-hole), var(--rain-quote-hole);
+    mask-composite: intersect;
   }
 
   .idle-stage {
@@ -299,8 +342,10 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     font-family: var(--font-deco);
     font-size: clamp(4.2rem, 15vw, 10.5rem);
     font-weight: 400;
+    font-variant-numeric: lining-nums tabular-nums;
     line-height: 0.88;
     letter-spacing: 0.035em;
+    white-space: nowrap;
     user-select: none;
   }
 
@@ -308,6 +353,9 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     color: rgb(var(--text-secondary));
     font-size: 0.24em;
     line-height: 1;
+    /* 留出固定的两位秒数宽度，不让数字变化改变整组时钟的中心。 */
+    flex: 0 0 2.25ch;
+    text-align: left;
     transform: translateY(-0.2em);
   }
 
@@ -382,9 +430,27 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     font-size: 0.76rem;
   }
 
+  .idle-reflection,
+  .idle-reflection-defs {
+    position: absolute;
+    pointer-events: none;
+  }
+
+  .idle-reflection {
+    display: none;
+  }
+
+  .idle-reflection-defs {
+    width: 0;
+    height: 0;
+    overflow: hidden;
+  }
+
   @media (min-width: 64rem) {
     :global(body.idle-active) {
       --idle-bg-height: 100dvh;
+      /* 原图足底水面约在图高的 68.2%；后续更换图片时与该值同步。 */
+      --idle-waterline: 68.2dvh;
     }
 
     :global(body.idle-active)::before {
@@ -392,6 +458,18 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       top: 50%;
       bottom: auto;
       transform: translate(-50%, -50%);
+    }
+
+    :global(html[data-rainy] body.idle-active .rain-overlay) {
+      --rain-clock-x: calc(clamp(1.5rem, 4vw, 5rem) + min(23vw, 26rem));
+      --rain-clock-y: calc(50dvh + 1rem);
+      --rain-clock-rx: min(25vw, 27rem);
+      --rain-clock-ry: clamp(8rem, 23dvh, 17rem);
+      --rain-art-x: 72%;
+      --rain-art-y: 64dvh;
+      --rain-reflection-hole: radial-gradient(ellipse var(--rain-clock-rx) 19dvh at var(--rain-clock-x) calc(2 * var(--idle-waterline) - var(--rain-clock-y)),
+        rgb(0 0 0 / 0.18) 0%, rgb(0 0 0 / 0.35) 42%, #000 100%);
+      mask-image: var(--rain-clock-hole), var(--rain-art-hole), var(--rain-reflection-hole), var(--rain-quote-hole);
     }
 
     .idle-stage {
@@ -407,11 +485,49 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     .clock {
       font-size: clamp(4.2rem, 8vw, 10.5rem);
     }
+
+    /* 仅保留水线以下：以上方同一份布局为镜面，沿真实水线翻转。 */
+    .idle-reflection {
+      display: block;
+      inset: var(--idle-waterline) 0 0;
+      overflow: hidden;
+      opacity: 0.52;
+      -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 28%, rgb(0 0 0 / 0.7) 68%, transparent 100%);
+      mask-image: linear-gradient(to bottom, #000 0%, #000 28%, rgb(0 0 0 / 0.7) 68%, transparent 100%);
+    }
+
+    .idle-reflection-scene {
+      position: absolute;
+      top: calc(-1 * var(--idle-waterline));
+      left: 0;
+      width: 100%;
+      height: 100dvh;
+      display: grid;
+      align-content: center;
+      justify-items: start;
+      padding: 6rem clamp(1.5rem, 4vw, 5rem) 4rem;
+      transform-origin: 50% var(--idle-waterline);
+      transform: scaleY(-1);
+    }
+
+    .idle-reflection-text {
+      filter: url(#idle-water-refraction) blur(0.2px);
+      user-select: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .idle-reflection-text { filter: blur(0.25px); }
+    }
   }
 
   @media (max-width: 40rem) {
     :global(body.idle-active) {
       --idle-bg-height: 52dvh;
+    }
+
+    :global(html[data-rainy] body.idle-active .rain-overlay) {
+      --rain-clock-y: calc(7rem + min(7.5vw, 5.25rem));
+      --rain-clock-ry: 7rem;
     }
 
     .idle-stage {
@@ -497,6 +613,11 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     }
   };
 
+  const setReflectedText = (id: string, text: string | null) => {
+    const node = document.getElementById(`idle-reflected-${id}`);
+    if (node) node.textContent = text ?? '';
+  };
+
   const updateClock = () => {
     const timeNode = document.getElementById('idle-time');
     const secondsNode = document.getElementById('idle-seconds');
@@ -514,12 +635,16 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       day: 'numeric',
       weekday: 'long',
     }).format(now);
+    setReflectedText('time', timeNode.textContent);
+    setReflectedText('seconds', secondsNode.textContent);
+    setReflectedText('date', dateNode.textContent);
   };
 
   const setWeatherText = (text: string, failed = false) => {
     const box = getWeatherBox();
     if (!box) return;
     box.textContent = text;
+    setReflectedText('weather', text);
     if (failed) box.dataset.failed = '1';
     else delete box.dataset.failed;
   };
@@ -690,7 +815,26 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     syncWakeButton();
   };
 
+  const updateRippleMotion = () => {
+    const animation = document.getElementById('idle-ripple-motion') as SVGAnimationElement | null;
+    if (!animation) return;
+    if (matchMedia('(min-width: 64rem) and (prefers-reduced-motion: no-preference)').matches && !document.hidden) {
+      if (animation.dataset.running !== '1') {
+        animation.beginElement();
+        animation.dataset.running = '1';
+      }
+    } else if (animation.dataset.running === '1') {
+      animation.endElement();
+      delete animation.dataset.running;
+    }
+  };
+
   const cleanupIdlePage = () => {
+    const ripple = document.getElementById('idle-ripple-motion') as SVGAnimationElement | null;
+    if (ripple?.dataset.running === '1') {
+      ripple.endElement();
+      delete ripple.dataset.running;
+    }
     if (idleState.clockTimer) {
       clearInterval(idleState.clockTimer);
       idleState.clockTimer = 0;
@@ -754,6 +898,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     syncFullscreenButton();
     syncWakeButton();
     setMascotHidden(true);
+    updateRippleMotion();
     document.getElementById('idle-exit')?.addEventListener('click', exitIdlePage);
 
     if (idleState.clockTimer) clearInterval(idleState.clockTimer);
@@ -788,7 +933,9 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       if (event.key === 'Escape') setToolbarOpen(false);
     });
     document.addEventListener('fullscreenchange', syncFullscreenButton);
+    matchMedia('(min-width: 64rem) and (prefers-reduced-motion: no-preference)').addEventListener('change', updateRippleMotion);
     document.addEventListener('visibilitychange', () => {
+      updateRippleMotion();
       if (document.visibilityState === 'visible' && idleState.wakeWanted && !idleState.wakeLock) {
         void requestWakeLock();
       }
