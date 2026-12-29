@@ -8,8 +8,11 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   idle
 >
   <section id="idle-stage" class="idle-stage" aria-label="挂机模式">
-    <div class="idle-top">
-      <div class="idle-actions">
+    <div class="idle-top" id="idle-toolbar">
+      <button id="idle-toolbar-toggle" class="idle-toolbar-toggle" type="button" aria-label="展开工具栏" aria-expanded="false" aria-controls="idle-actions" title="展开工具栏">
+        <span aria-hidden="true"></span>
+      </button>
+      <div class="idle-actions" id="idle-actions">
         <button id="theme-toggle" class="idle-action" type="button" aria-label="切换明暗模式" title="切换明暗模式">
           <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="4"/>
@@ -30,16 +33,14 @@ import BaseLayout from '../layouts/BaseLayout.astro';
             <path d="M21.532 16.5A4.5 4.5 0 0 0 17.5 10h-1.79A7.008 7.008 0 0 0 10 5.07"/>
           </svg>
         </button>
-        <button id="idle-mascot-toggle" class="idle-action" type="button" aria-label="隐藏看板娘" title="隐藏看板娘" aria-pressed="false">隐藏看板娘</button>
-        <button id="idle-note-toggle" class="idle-action" type="button" aria-label="显示勿动提示" title="显示勿动提示" aria-pressed="false">显示勿动提示</button>
+        <button id="idle-mascot-toggle" class="idle-action" type="button" aria-label="显示看板娘" title="显示看板娘" aria-pressed="true">显示看板娘</button>
         <button id="idle-fullscreen" class="idle-action" type="button" aria-label="切换全屏" title="切换全屏">全屏</button>
         <button id="idle-wake" class="idle-action" type="button" aria-label="保持屏幕常亮" title="保持屏幕常亮">保持常亮</button>
         <button id="idle-exit" class="idle-action" type="button" aria-label="退出挂机" title="退出挂机">退出挂机</button>
-        <span id="idle-lock-status" class="idle-lock-status" aria-live="polite"></span>
       </div>
     </div>
 
-    <article class="idle-card card">
+    <article class="idle-card">
       <div class="clock">
         <span id="idle-time">--:--</span>
         <span id="idle-seconds" class="seconds">--</span>
@@ -49,64 +50,157 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         <span class="meta-divider" aria-hidden="true"></span>
         <span id="idle-weather" class="weather"></span>
       </div>
-      <div class="identity">
-        <img class="avatar" src="/images/avatar.jpg" alt="R03montia 头像" />
-        <div class="identity-text">
-          <strong>R03montia</strong>
-          <span>@R03montia</span>
-          <p>去做各种各样的梦吧。</p>
-        </div>
-      </div>
     </article>
-
-    <p class="idle-note" id="idle-note">正在跑数据 · 勿动</p>
-
-    <script is:inline>
-      // 与模块脚本里的 IDLE_NOTE_STORAGE_KEY 保持同步。
-      // 在解析期同步执行，直接加载 / 刷新挂机页时不会出现「先无后有大字」的闪烁。
-      (() => {
-        try {
-          if (localStorage.getItem('idle-note-visible') === 'on') {
-            document.getElementById('idle-note').dataset.visible = '1';
-          }
-        } catch {}
-      })();
-    </script>
 
     <p class="idle-quote" id="idle-quote"></p>
   </section>
 </BaseLayout>
 
 <style>
+  /* 鸿雪只作为挂机页背景；保留两种主题、雨幕和其他页面的城市剪影。 */
+  :global(html:has(body.idle-active)),
+  :global(body.idle-active) {
+    background: #000;
+  }
+
+  :global(body.idle-active) {
+    --idle-bg-height: 74dvh;
+  }
+
+  /* 原图边缘虽接近纯黑，但有微小像素色差：只柔化边缘，人物和倒影不动。 */
+  :global(body.idle-active)::before {
+    content: '';
+    position: fixed;
+    z-index: 0;
+    pointer-events: none;
+    left: 50%;
+    bottom: 0;
+    transform: translateX(-50%);
+    height: var(--idle-bg-height);
+    aspect-ratio: 1588 / 991;
+    background: url('/images/idle-hongxue.png') center / contain no-repeat;
+    mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent),
+      linear-gradient(to bottom, transparent, #000 6%, #000 94%, transparent);
+    mask-composite: intersect;
+  }
+
+  /* 进入挂机页默认隐藏；CSS 在脚本启动前就生效，避免看板娘闪现。 */
+  :global(body.idle-active:not([data-idle-mascot-visible='1']) .l2d-widget) {
+    visibility: hidden !important;
+    opacity: 0;
+  }
+
+  :global(body.idle-active .silhouettes) {
+    display: none;
+  }
+
+  :global(html:not([data-theme='dark']) body.idle-active .rain-overlay) {
+    filter: invert(1);
+  }
+
+  /* 挂机页不需要为长文阅读留出中心区域：整屏雨丝使用同等透明度。 */
+  :global(html[data-rainy] body.idle-active .rain-overlay) {
+    -webkit-mask: none;
+    mask: none;
+  }
+
   .idle-stage {
+    width: 100%;
     position: relative;
     height: 100dvh;
     display: grid;
     place-items: center;
-    /* 提示开启后网格会有第二个 auto 行；显式居中，避免默认的 stretch 把两行拉开。 */
-    align-content: center;
-    row-gap: clamp(1.5rem, 4vw, 2.5rem);
+    align-content: start;
     padding: 6rem clamp(1rem, 4vw, 2.5rem) 4rem;
   }
 
+  /* 上沿工具栏默认收起，保留鼠标热区与键盘操作。 */
   .idle-top {
     position: fixed;
-    top: 1rem;
-    left: 1rem;
+    top: 0;
+    left: 0;
     z-index: 30;
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 0.45rem;
+    max-width: 100%;
     font-family: var(--font-ui);
   }
 
+  .idle-toolbar-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 3rem;
+    height: 2rem;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    cursor: pointer;
+    color: rgb(225 226 232 / 0.5);
+  }
+
+  .idle-toolbar-toggle span {
+    display: block;
+    width: 1.25rem;
+    height: 3px;
+    border-radius: 999px;
+    background: currentColor;
+  }
+
+  .idle-toolbar-toggle:focus-visible {
+    outline: 2px solid rgb(225 226 232 / 0.8);
+    outline-offset: -4px;
+  }
+
   .idle-actions {
+    position: absolute;
+    top: 100%;
+    left: 0;
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-start;
     align-items: center;
     gap: 0.45rem;
+    width: max-content;
+    max-width: 100vw;
+    padding: 0 1rem 1rem;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(calc(-100% - 3rem));
+    transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms ease;
+  }
+
+  .idle-top[data-open='true'] .idle-actions,
+  .idle-top:has(.idle-actions :focus-visible) .idle-actions {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0);
+  }
+
+  @media (hover: hover) and (pointer: fine) and (min-width: 48.01rem) {
+    .idle-top {
+      /* 即使收起也保留原按钮区域作为透明热区。 */
+      padding: 1rem;
+      width: max-content;
+    }
+
+    .idle-toolbar-toggle {
+      display: none;
+    }
+
+    .idle-actions {
+      position: static;
+      max-width: calc(100vw - 2rem);
+      padding: 0;
+    }
+
+    .idle-top:hover .idle-actions {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .idle-actions { transition: none; }
   }
 
   .idle-action {
@@ -117,7 +211,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     padding: 0.3rem 0.6rem;
     border: 1px solid rgb(var(--line) / 0.45);
     border-radius: 999px;
-    background: rgb(var(--content-bg) / 0.5);
+    background: rgb(var(--content-bg) / 0.82);
     backdrop-filter: blur(0.8rem);
     -webkit-backdrop-filter: blur(0.8rem);
     color: rgb(var(--text-secondary));
@@ -187,9 +281,13 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   .idle-card {
     width: min(52rem, 100%);
     padding: clamp(2rem, 6vw, 4rem) clamp(1.5rem, 6vw, 4rem);
-    border: 1px solid rgb(var(--line) / 0.32);
-    border-radius: 18px;
+    /* 黑色壁纸上直接浮现文字；两种主题下均保证时钟信息清晰。 */
+    --text: 220 222 226;
+    --text-secondary: 166 168 174;
+    --content-bg: 22 23 25;
+    --line: 70 74 80;
     text-align: center;
+    text-shadow: 0 1px 4px rgb(0 0 0 / 0.85);
   }
 
   .clock {
@@ -260,54 +358,14 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     background: rgb(var(--content-bg) / 0.75);
   }
 
-  .identity {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 1rem;
-    margin-top: clamp(2rem, 5vw, 3rem);
-    text-align: left;
-  }
-
-  .avatar {
-    width: 2.7rem;
-    height: 2.7rem;
-    flex-shrink: 0;
-    border: 1px solid rgb(var(--line) / 0.5);
-    border-radius: 50%;
-    object-fit: cover;
-    box-shadow: 0 2px 8px -2px rgba(0, 0, 0, 0.22);
-  }
-
-  .identity-text {
-    display: grid;
-    gap: 0.1rem;
-    font-family: var(--font-ui);
-  }
-
-  .identity-text strong {
-    font-size: 1rem;
-    letter-spacing: 0.04em;
-  }
-
-  .identity-text span {
-    color: rgb(var(--text-secondary));
-    font-size: 0.78rem;
-  }
-
-  .identity-text p {
-    margin: 0.35rem 0 0;
-    color: rgb(var(--text-secondary));
-    font-size: 0.85rem;
-  }
-
   .idle-quote {
     position: absolute;
     left: clamp(1rem, 4vw, 2rem);
     right: clamp(1rem, 4vw, 2rem);
     bottom: clamp(1rem, 3vw, 1.5rem);
     margin: 0;
-    color: rgb(var(--text-secondary) / 0.72);
+    color: rgb(225 226 232 / 0.88);
+    text-shadow: 0 1px 6px #000;
     font-family: var(--font-ui);
     font-size: 0.82rem;
     line-height: 1.6;
@@ -319,67 +377,51 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   }
 
   .idle-quote cite {
-    color: rgb(var(--text-secondary) / 0.55);
+    color: rgb(225 226 232 / 0.7);
     font-style: normal;
     font-size: 0.76rem;
   }
 
-  .idle-lock-status {
-    display: inline-flex;
-    align-items: center;
-    min-height: 2rem;
-    padding: 0 0.55rem;
-    border-radius: 999px;
-    color: rgb(var(--text-secondary) / 0.7);
-    font-family: var(--font-ui);
-    font-size: 0.72rem;
-    line-height: 1;
-    white-space: nowrap;
-  }
+  @media (min-width: 64rem) {
+    :global(body.idle-active) {
+      --idle-bg-height: 100dvh;
+    }
 
-  .idle-lock-status[data-state='ready'] {
-    color: rgb(var(--accent));
-  }
+    :global(body.idle-active)::before {
+      left: 72%;
+      top: 50%;
+      bottom: auto;
+      transform: translate(-50%, -50%);
+    }
 
-  .idle-lock-status[data-state='off'] {
-    color: rgb(var(--text-secondary) / 0.5);
-  }
+    .idle-stage {
+      align-content: center;
+      justify-items: start;
+      padding-inline: clamp(1.5rem, 4vw, 5rem);
+    }
 
-  /* 挂机页「勿动提示」：默认不参与布局，开启后成为网格第二行。 */
-  .idle-note {
-    display: none;
-    margin: 0;
-    color: rgb(var(--accent));
-    font-family: var(--font-ui);
-    font-size: clamp(1.6rem, 5vw, 3rem);
-    font-weight: 600;
-    line-height: 1.25;
-    letter-spacing: 0.16em;
-    text-align: center;
-    text-shadow: 0 0 1.5rem rgb(var(--accent) / 0.3);
-  }
+    .idle-card {
+      width: min(46vw, 52rem);
+    }
 
-  .idle-note[data-visible='1'] {
-    display: block;
+    .clock {
+      font-size: clamp(4.2rem, 8vw, 10.5rem);
+    }
   }
 
   @media (max-width: 40rem) {
+    :global(body.idle-active) {
+      --idle-bg-height: 52dvh;
+    }
+
     .idle-stage {
-      padding-top: 8.5rem;
+      padding-top: 5.5rem;
     }
 
-    .idle-top {
-      flex-direction: column;
-      align-items: flex-start;
-    }
     .idle-card {
-      padding: 2.2rem 1.35rem;
+      padding: 1.5rem 1.35rem;
     }
 
-    .identity {
-      text-align: center;
-      flex-direction: column;
-    }
   }
 </style>
 
@@ -402,8 +444,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     weatherGeo: null as Geo | null,
     wakeLock: null as WakeLockLike | null,
     wakeWanted: false,
-    mascotHidden: false,
-    noteVisible: false,
+    mascotHidden: true,
   };
 
   const weatherDescriptions: Record<number, string> = {
@@ -441,11 +482,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   const getWakeButton = () => document.getElementById('idle-wake');
   const getFullscreenButton = () => document.getElementById('idle-fullscreen');
   const getMascotButton = () => document.getElementById('idle-mascot-toggle');
-  const getNoteButton = () => document.getElementById('idle-note-toggle');
-  const getNoteBox = () => document.getElementById('idle-note');
   const wakeLockApi = () => (navigator as WakeLockNavigator).wakeLock;
 
-  const IDLE_NOTE_STORAGE_KEY = 'idle-note-visible';
 
   const readGeo = (): Geo | null => {
     try {
@@ -562,6 +600,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
   const setMascotHidden = (hidden: boolean) => {
     idleState.mascotHidden = hidden;
+    if (hidden) delete document.body.dataset.idleMascotVisible;
+    else document.body.dataset.idleMascotVisible = '1';
     const root = document.querySelector('.l2d-widget');
     if (root) {
       if (hidden) root.setAttribute('data-hidden', 'true');
@@ -581,43 +621,16 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     setMascotHidden(!idleState.mascotHidden);
   };
 
-  const readNoteVisible = (): boolean => {
-    try {
-      return localStorage.getItem(IDLE_NOTE_STORAGE_KEY) === 'on';
-    } catch {
-      return false;
-    }
-  };
-
-  const persistNoteVisible = (visible: boolean) => {
-    try {
-      localStorage.setItem(IDLE_NOTE_STORAGE_KEY, visible ? 'on' : 'off');
-    } catch {
-      // localStorage 不可用时仅本次会话生效。
-    }
-  };
-
-  // persist=false 用于从存储恢复，避免把刚读出来的值再写回去。
-  const setNoteVisible = (visible: boolean, persist = true) => {
-    idleState.noteVisible = visible;
-    const box = getNoteBox();
-    if (box) {
-      if (visible) box.dataset.visible = '1';
-      else delete box.dataset.visible;
-    }
-    const button = getNoteButton();
-    if (button) {
-      const label = visible ? '隐藏勿动提示' : '显示勿动提示';
-      button.textContent = label;
-      button.setAttribute('aria-label', label);
-      button.setAttribute('aria-pressed', String(visible));
-      button.title = label;
-    }
-    if (persist) persistNoteVisible(visible);
-  };
-
-  const toggleNote = () => {
-    setNoteVisible(!idleState.noteVisible);
+  const setToolbarOpen = (open: boolean) => {
+    const toolbar = document.getElementById('idle-toolbar');
+    const toggle = document.getElementById('idle-toolbar-toggle');
+    if (!toolbar || !toggle) return;
+    if (open) toolbar.dataset.open = 'true';
+    else delete toolbar.dataset.open;
+    const label = open ? '收起工具栏' : '展开工具栏';
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.setAttribute('aria-label', label);
+    toggle.title = label;
   };
 
   const syncFullscreenButton = () => {
@@ -692,8 +705,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     }
     idleState.weatherGeo = null;
     idleState.wakeWanted = false;
-    idleState.mascotHidden = false;
-    idleState.noteVisible = false;
+    idleState.mascotHidden = true;
+    delete document.body.dataset.idleMascotVisible;
     const mascotRoot = document.querySelector('.l2d-widget');
     mascotRoot?.removeAttribute('data-hidden');
     mascotRoot?.style.removeProperty('display');
@@ -726,71 +739,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     }
   };
 
-  // 本机「挂机锁」小工具：网页探测本机 127.0.0.1 上的本地服务。
-  // 检测到 → 尝试退出（点「退出挂机」，或从全屏退出：ESC / 全屏按钮）都先弹全屏密码锁，
-  // 解锁后才放行；检测不到（手机 / 别的电脑）→ 按正常流程直接退出。
-  const IDLE_LOCK_API = 'http://127.0.0.1:38472';
-
-  const pingIdleLock = async (): Promise<boolean> => {
-    try {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 900);
-      const res = await fetch(`${IDLE_LOCK_API}/ping`, {
-        cache: 'no-store',
-        signal: controller.signal,
-      });
-      clearTimeout(timer);
-      if (!res.ok) return false;
-      const data = (await res.json()) as { app?: string };
-      return data.app === 'idle-lock';
-    } catch {
-      return false;
-    }
-  };
-
-  const syncIdleLockStatus = async () => {
-    const node = document.getElementById('idle-lock-status');
-    if (!node) return;
-    const ready = await pingIdleLock();
-    node.dataset.state = ready ? 'ready' : 'off';
-    node.textContent = ready ? '本机锁已连接' : '本机锁未启动';
-    node.title = ready
-      ? '检测到本机挂机锁，退出需输入密码'
-      : '未检测到本机挂机锁（挂机锁工具未运行）';
-  };
-
-  const idleLockState = { pending: false, wasFullscreen: false };
-
-  // 触发本机全屏密码锁：本机锁弹窗并挂起，直到密码正确才返回。
-  // 「退出挂机」与「退出全屏」两条路径共用；本机锁不在时静默返回。
-  const triggerIdleLock = async (): Promise<void> => {
-    if (idleLockState.pending) return;
-    const ready = await pingIdleLock();
-    if (!ready) return;
-    idleLockState.pending = true;
-    try {
-      await fetch(`${IDLE_LOCK_API}/lock`, { cache: 'no-store' });
-    } catch {
-      // 本机锁中途不可用时按正常流程继续。
-    } finally {
-      idleLockState.pending = false;
-    }
-  };
-
-  const exitIdlePage = async () => {
-    await triggerIdleLock();
+  const exitIdlePage = () => {
     window.location.href = '/';
-  };
-
-  // 退出全屏（ESC / 全屏按钮触发的元素级全屏）→ 触发锁。
-  // 注意：浏览器级全屏（F11）改的是窗口而非文档 fullscreenElement，网页无法感知，
-  // 要触发锁请用页面里的「全屏」按钮（元素级全屏）。
-  const onFullscreenChange = () => {
-    syncFullscreenButton();
-    const isFullscreen = Boolean(document.fullscreenElement);
-    const exited = idleLockState.wasFullscreen && !isFullscreen;
-    idleLockState.wasFullscreen = isFullscreen;
-    if (exited && document.getElementById('idle-stage')) void triggerIdleLock();
   };
 
   const initIdlePage = () => {
@@ -802,12 +752,9 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     renderWeatherEntry();
     void loadQuote();
     syncFullscreenButton();
-    idleLockState.wasFullscreen = Boolean(document.fullscreenElement);
     syncWakeButton();
-    setMascotHidden(false);
-    setNoteVisible(readNoteVisible(), false);
-    void syncIdleLockStatus();
-    document.getElementById('idle-exit')?.addEventListener('click', () => void exitIdlePage());
+    setMascotHidden(true);
+    document.getElementById('idle-exit')?.addEventListener('click', exitIdlePage);
 
     if (idleState.clockTimer) clearInterval(idleState.clockTimer);
     idleState.clockTimer = setInterval(updateClock, 1000);
@@ -830,10 +777,17 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     document.addEventListener('astro:before-swap', cleanupIdlePage);
     document.addEventListener('click', (event) => {
       const target = event.target as Element | null;
+      if (target?.closest('#idle-toolbar-toggle')) {
+        setToolbarOpen(document.getElementById('idle-toolbar')?.dataset.open !== 'true');
+      } else if (!target?.closest('#idle-toolbar')) {
+        setToolbarOpen(false);
+      }
       if (target?.closest('#idle-mascot-toggle')) toggleMascot();
-      if (target?.closest('#idle-note-toggle')) toggleNote();
     });
-    document.addEventListener('fullscreenchange', onFullscreenChange);
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') setToolbarOpen(false);
+    });
+    document.addEventListener('fullscreenchange', syncFullscreenButton);
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible' && idleState.wakeWanted && !idleState.wakeLock) {
         void requestWakeLock();
