@@ -34,7 +34,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
           </svg>
         </button>
         <button id="idle-mascot-toggle" class="idle-action" type="button" aria-label="显示看板娘" title="显示看板娘" aria-pressed="true">显示看板娘</button>
-        <button id="idle-fullscreen" class="idle-action" type="button" aria-label="切换全屏" title="切换全屏">全屏</button>
+        <button id="idle-fullscreen" class="idle-action" type="button" aria-label="切换全屏" title="切换全屏（小键盘 +）">全屏</button>
         <button id="idle-wake" class="idle-action" type="button" aria-label="保持屏幕常亮" title="保持屏幕常亮">保持常亮</button>
         <button id="idle-exit" class="idle-action" type="button" aria-label="退出挂机" title="退出挂机">退出挂机</button>
       </div>
@@ -935,6 +935,11 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     });
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') setToolbarOpen(false);
+      if (!document.getElementById('idle-stage') || event.defaultPrevented || event.isComposing) return;
+      if (event.code !== 'NumpadAdd' || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+      if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return;
+      event.preventDefault();
+      if (!event.repeat) void toggleFullscreen();
     });
     document.addEventListener('fullscreenchange', syncFullscreenButton);
     matchMedia('(min-width: 64rem) and (prefers-reduced-motion: no-preference)').addEventListener('change', updateRippleMotion);
