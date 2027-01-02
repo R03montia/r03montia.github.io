@@ -1,0 +1,36 @@
+---
+interface Props { night?: boolean; }
+const { night = false } = Astro.props;
+---
+<div class:list={['progress-bar', { 'night-progress': night }]} aria-hidden="true"><span class="progress-fill"></span></div>
+
+<script>
+  import '../utils/post-reading';
+</script>
+
+<style>
+  /* 阅读进度条:固定视口顶,移动端在 mobile-topbar 下 */
+  .progress-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    z-index: 50;
+    background: transparent;
+    pointer-events: none;
+  }
+  .progress-fill {
+    display: block;
+    height: 100%;
+    width: 100%;
+    background: rgb(var(--accent));
+    transform-origin: 0 50%;
+    transform: scaleX(0);
+    transition: transform 0.06s linear;
+  }
+  @media (max-width: 48rem) {
+    .progress-bar { top: 3.2rem; }
+  }
+  .progress-bar.night-progress { top: 3rem; }
+</style>

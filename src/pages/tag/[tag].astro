@@ -1,28 +1,14 @@
 ---
-import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import PostCard from '../../components/PostCard.astro';
-import { sortPosts } from '../../utils/posts';
+import BlogArchive from '../../components/BlogArchive.astro';
+import { getTagStaticPaths } from '../../utils/posts';
 
 export async function getStaticPaths() {
-  const posts = await getCollection('blog', (p) => !p.data.night && !p.data.draft);
-  const tags = [...new Set(posts.flatMap((p) => p.data.tags))];
-  return tags.map((tag) => ({ params: { tag } }));
+  return getTagStaticPaths(false);
 }
 
 const { tag } = Astro.params;
-const posts = sortPosts(await getCollection('blog', (p) => !p.data.night && !p.data.draft && p.data.tags.includes(tag!)));
 ---
 <BaseLayout title={`#${tag} | R03montia`} description={`标签 #${tag} 下的全部文章。`}>
-  <h1 class="page-title">#{tag} <span class="count">共 {posts.length} 篇</span></h1>
-  <p><a href="/blog/">← 返回全部文章</a></p>
-  <div class="post-list">
-    {posts.map((p) => <PostCard post={p} />)}
-  </div>
+  <BlogArchive {tag} />
 </BaseLayout>
-
-<style>
-  .page-title { font-family: var(--font-ui); }
-  .count { font-size: 0.85rem; color: rgb(var(--text-secondary)); font-weight: 400; margin-left: 0.5rem; }
-  .post-list { display: grid; gap: 0.9rem; }
-</style>
